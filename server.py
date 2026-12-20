@@ -1,520 +1,518 @@
-import os
-import time
-import threading
 import asyncio
-from pathlib import Path
-from collections import deque
+import json
+import os
+import random
+import time
+from contextlib import asynccontextmanager
 
-import uvicorn
-from fastapi import FastAPI, Request
-from fastapi.responses import JSONResponse, FileResponse
-from fastapi.staticfiles import StaticFiles
+from dotenv import load_dotenv
+from fastapi import FastAPI, Query, WebSocket, WebSocketDisconnect
+from fastapi.responses import FileResponse, HTMLResponse
+from TikTokLive import TikTokLiveClient
+from TikTokLive.events import CommentEvent, ConnectEvent, GiftEvent
 
-try:
-    from dotenv import load_dotenv
-    load_dotenv()
-except Exception:
-    pass
+load_dotenv()
 
-BASE_DIR = Path(__file__).resolve().parent
-ASSETS_DIR = BASE_DIR / "assets"
-ASSETS_DIR.mkdir(parents=True, exist_ok=True)
-
-DEFAULT_USERNAME = os.getenv("TIKTOK_USERNAME", "nova_scrolls").replace("@", "").strip()
-ACTIVE_USERNAME = DEFAULT_USERNAME
-API_KEY = (os.getenv("SIGN_API_KEY") or os.getenv("EULER_API_KEY") or "").strip()
-
-if API_KEY:
-    os.environ.setdefault("SIGN_API_KEY", API_KEY)
-    os.environ.setdefault("EULER_API_KEY", API_KEY)
-
-state_lock = threading.Lock()
-events_queue = []              # توافق قديم مع overlay
-event_log = deque(maxlen=300)  # ✅ سجل للأحداث لكل العملاء (بنظام تسلسل)
-event_seq = 0
-leaderboard = {}
-connected = False
-current_username = ACTIVE_USERNAME
-client = None
-client_loop = None
-client_generation = 0
-
-gift_streaks = {}
-STREAK_GAP_SEC = 8.0
-FINAL_DEDUPE_SEC = 1.5
-FLUSH_DELAY_SEC = 2.5
-
-app = FastAPI(title="TikTok Cat Live")
-app.mount("/assets", StaticFiles(directory=str(ASSETS_DIR)), name="assets")
-
-
-# ---------- Gift -> Action ----------
-def decide_action(gift_name: str, single_diamonds: int = 1, total_diamonds: int = 1) -> str:
-    """
-    ربط الهدايا بالفيديوهات:
-      1💎     → eat.mp4        (أكل سمكة)
-      5💎     → meat.mp4       (أكل لحمة)
-      10💎    → mortadella.mp4 (أكل مرتديلا)
-      100💎   → wipe.mp4       (مسح الدموع)
-      200💎   → clean.mp4      (تنظيف الإيدي)
-      500💎   → jump.mp4       (تنط فرحانة)
-      1000💎+ → sleep.mp4      (نامت)
-      غير ذلك → cry.mp4        (القطة عم تبكي - الافتراضي)
-    """
-    d = max(1, single_diamonds)
-
-    if d >= 1000:
-        return "sleep"
-    if d >= 500:
-        return "jump"
-    if d >= 200:
-        return "clean"
-    if d >= 100:
-        return "wipe"
-    if d >= 10:
-        return "mortadella"
-    if d >= 5:
-        return "meat"
-    if d >= 1:
-        return "eat"
-    return "cry"
-
-
-def push_event(data: dict):
-    global event_seq
-    with state_lock:
-        event_seq += 1
-        data["id"] = str(event_seq)
-        data["seq"] = event_seq
-        events_queue.append(data)
-        if len(events_queue) > 100:
-            del events_queue[:-100]
-        event_log.append(data)
-
-
-def update_leaderboard(user_name: str, avatar: str, diamonds: int):
-    with state_lock:
-        entry = leaderboard.get(user_name, {"user": user_name, "avatar": avatar, "diamonds": 0})
-        entry["diamonds"] += max(1, diamonds)
-        if avatar:
-            entry["avatar"] = avatar
-        leaderboard[user_name] = entry
-
-
-def award_gift(user_key: str, nickname: str, avatar: str, gift_id, gift_name: str,
-               single_diamonds: int, repeat_count: int):
-    total_diamonds = max(1, single_diamonds * max(1, repeat_count))
-    action = decide_action(gift_name, single_diamonds, total_diamonds)
-
-    update_leaderboard(nickname or user_key, avatar, total_diamonds)
-    push_event({
-        "type": "gift",
-        "action": action,
-        "gift": gift_name,
-        "user": nickname or user_key,
-        "uniqueId": user_key,
-        "diamonds": total_diamonds,
-        "repeatCount": repeat_count
-    })
-    print(f"🎁 {nickname or user_key} أرسل {gift_name} x{repeat_count} ({total_diamonds} 💎) → {action}")
-
-
-def handle_gift_with_streak(user_key: str, nickname: str, avatar: str, gift_id,
-                            gift_name: str, single_diamonds: int,
-                            repeat_count: int, repeat_end: bool):
-    now = time.time()
-    key = (user_key, str(gift_id), gift_name.lower())
-    to_award = 0
-
-    with state_lock:
-        st = gift_streaks.get(key)
-        if st is None or (now - st["last_time"]) > STREAK_GAP_SEC:
-            st = {
-                "max_seen": 0,
-                "awarded": 0,
-                "last_time": now,
-                "last_end_time": 0.0,
-                "last_end_count": 0,
-                "flush_handle": None,
-                "ended": False,
-            }
-            gift_streaks[key] = st
-
-        st["last_time"] = now
-        if repeat_count > st["max_seen"]:
-            st["max_seen"] = repeat_count
-
-        if repeat_end:
-            # ✅ تجاهل حزمة نهائية مكررة خلال مهلة قصيرة
-            if (now - st["last_end_time"]) < FINAL_DEDUPE_SEC and repeat_count <= st["last_end_count"]:
-                st["ended"] = True
-                return
-
-            # ✅ جلسة جديدة: العدد رجع أصغر/يساوي المحتسب بعد ما انتهى وقت الدمج
-            if st["last_end_time"] > 0 and (now - st["last_end_time"]) >= FINAL_DEDUPE_SEC and repeat_count <= st["awarded"]:
-                st["awarded"] = 0
-                st["max_seen"] = repeat_count
-
-            delta_count = max(0, repeat_count - st["awarded"])
-            st["ended"] = True
-            st["last_end_time"] = now
-            st["last_end_count"] = repeat_count
-
-            fh = st.get("flush_handle")
-            if fh is not None:
-                try:
-                    fh.cancel()
-                except Exception:
-                    pass
-                st["flush_handle"] = None
-
-            if delta_count <= 0:
-                return
-            st["awarded"] += delta_count
-            to_award = delta_count
-        else:
-            st["ended"] = False
-            fh = st.get("flush_handle")
-            if fh is not None:
-                try:
-                    fh.cancel()
-                except Exception:
-                    pass
-                st["flush_handle"] = None
-
-            def _flush():
-                with state_lock:
-                    cur = gift_streaks.get(key)
-                    if not cur or cur.get("ended"):
-                        return
-                    delta = max(0, cur["max_seen"] - cur["awarded"])
-                    if delta <= 0:
-                        return
-                    cur["awarded"] += delta
-                    cur["ended"] = True
-                    cur["last_end_time"] = time.time()
-                    cur["last_end_count"] = cur["max_seen"]
-                    cur["flush_handle"] = None
-                award_gift(user_key, nickname, avatar, gift_id, gift_name, single_diamonds, delta)
-
-            t = threading.Timer(FLUSH_DELAY_SEC, _flush)
-            t.daemon = True
-            t.start()
-            st["flush_handle"] = t
-            return
-
-    award_gift(user_key, nickname, avatar, gift_id, gift_name, single_diamonds, to_award)
-
-
-# ---------- TikTok Connection ----------
-def _create_tiktok_client(username: str):
-    from TikTokLive import TikTokLiveClient
-    attempts = []
-    if API_KEY:
-        attempts.append({"unique_id": username, "api_key": API_KEY})
-        attempts.append({"unique_id": username, "sign_api_key": API_KEY})
-        attempts.append({"unique_id": username, "web_client_params": {"api_key": API_KEY}})
-    attempts.append({"unique_id": username})
-
-    last_err = None
-    for kwargs in attempts:
-        try:
-            return TikTokLiveClient(**kwargs)
-        except Exception as e:
-            last_err = e
-            continue
-    raise last_err if last_err else Exception("فشل إنشاء عميل TikTokLive")
-
-
-def start_tiktok_client(username: str, generation: int = None):
-    global client, connected, current_username, client_loop, client_generation
-    if generation is None:
-        with state_lock:
-            client_generation += 1
-            generation = client_generation
-
+ACTIVE_USERNAME = os.getenv("TIKTOK_USERNAME", "nova_scrolls").strip().lstrip("@")
+if os.path.isfile("tiktok_username.txt"):
     try:
-        from TikTokLive.events import ConnectEvent, DisconnectEvent, GiftEvent, CommentEvent
-    except Exception as e:
-        print("TikTokLive import error:", e)
-        connected = False
-        return
-
-    with state_lock:
-        if generation != client_generation:
-            return
-        current_username = username
-        connected = False
-
-    try:
-        c = _create_tiktok_client(username)
-    except Exception as e:
-        print("Client init error:", e)
-        connected = False
-        return
-
-    with state_lock:
-        if generation != client_generation:
-            return
-        client = c
-
-    connect_event = asyncio.Event()
-    disconnect_event = asyncio.Event()
-
-    @c.on(ConnectEvent)
-    async def on_connect(event):
-        global connected
-        connected = True
-        connect_event.set()
-        print(f"✅ Connected to @{username}")
-        push_event({"type": "status", "connected": True, "username": username})
-
-    @c.on(DisconnectEvent)
-    async def on_disconnect(event):
-        global connected
-        connected = False
-        disconnect_event.set()
-        print("⚠️ Disconnected")
-        push_event({"type": "status", "connected": False, "username": username})
-
-    @c.on(GiftEvent)
-    async def on_gift(event):
-        try:
-            user = event.user
-            unique_id = getattr(user, "unique_id", None) or getattr(user, "nickname", "user")
-            nickname = getattr(user, "nickname", unique_id)
-            avatar_obj = getattr(user, "avatar_thumb", "")
-            avatar = getattr(avatar_obj, "url", avatar_obj) if avatar_obj else ""
-            if isinstance(avatar, list):
-                avatar = avatar[0] if avatar else ""
-
-            gift = event.gift
-            gift_id = getattr(gift, "id", None) or getattr(event, "gift_id", 0)
-            gift_name = getattr(gift, "name", "Gift")
-            single_diamonds = max(1, getattr(gift, "diamond_count", 1) or 1)
-            repeat_count = max(1, getattr(event, "repeat_count", 1) or 1)
-
-            repeat_end_raw = getattr(event, "repeat_end", None)
-            repeat_end = True if repeat_end_raw is None else bool(repeat_end_raw)
-
-            handle_gift_with_streak(
-                unique_id, nickname, avatar,
-                gift_id, gift_name,
-                single_diamonds, repeat_count, repeat_end
-            )
-        except Exception as e:
-            print("Gift handler error:", e)
-
-    @c.on(CommentEvent)
-    async def on_comment(event):
+        saved = open("tiktok_username.txt", "r", encoding="utf-8").read().strip().lstrip("@")
+        if saved:
+            ACTIVE_USERNAME = saved
+    except Exception:
         pass
 
-    async def _run():
-        global connected
-        while True:
-            with state_lock:
-                if generation != client_generation:
-                    return
-            connect_event.clear()
-            disconnect_event.clear()
-            connected = False
-            try:
-                connect_task = asyncio.create_task(c.connect())
-                wait_connect = asyncio.create_task(connect_event.wait())
-                done, pending = await asyncio.wait(
-                    {connect_task, wait_connect},
-                    timeout=25,
-                    return_when=asyncio.FIRST_COMPLETED
-                )
-                for p in pending:
-                    if p is wait_connect:
-                        p.cancel()
+GIFT_TIERS = {
+    "rose": "blue",
+    "tiktok": "blue",
+    "finger heart": "blue",
+    "ice cream": "blue",
+    "banana": "purple",
+    "hot pepper": "purple",
+    "pepper": "purple",
+    "chili": "purple",
+    "hand hearts": "purple",
+    "perfume": "purple",
+    "donut": "gold",
+    "little crown": "gold",
+    "crown": "gold",
+    "heart": "gold",
+    "love you": "gold",
+    "hugs": "gold",
+    "kisses": "gold",
+    "galaxy": "legend",
+    "universe": "legend",
+    "lion": "legend",
+    "sports car": "legend",
+    "friendship necklace": "legend",
+}
 
-                is_connected = connect_event.is_set()
-                if not is_connected and connect_task.done():
-                    try:
-                        exc = connect_task.exception()
-                        if exc:
-                            raise exc
-                        is_connected = True
-                    except Exception as e:
-                        raise e
+GIFT_DIAMONDS = {
+    "rose": 1, "tiktok": 1, "finger heart": 5, "banana": 10,
+    "donut": 30, "little crown": 50, "hot pepper": 15, "pepper": 15,
+    "ice cream": 10, "hand hearts": 10, "heart": 20, "galaxy": 1000,
+    "lion": 500, "sports car": 700,
+}
 
-                if not is_connected:
-                    if not connect_task.done():
-                        connect_task.cancel()
-                    raise Exception("Timeout waiting for ConnectEvent")
+# ===== بنك الكشوفات القابل للتعديل (زيد ما شئت) =====
+FORTUNE_BANK = {
+    "blue": {
+        "category": "الحظ اليومي",
+        "cores": [
+            "حظك اليوم أخضر والخير جاي بالطريق",
+            "خبر حلو مفاجئ رح يوصلك قريباً",
+            "شخص قريب يفكر فيك وبيتمنى لك السعادة",
+            "أول خطوة تعملها اليوم رح تنجح بقوة",
+            "باب رزق صغير رح ينفتحلك من مكان غير متوقع",
+            "طاقتك الإيجابية اليوم بتجذب الناس إلك",
+            "موقف بسيط اليوم رح يرسم ضحكة على وجهك",
+            "الفرصة قريبة، خليك جاهز وخليك واثق",
+        ],
+        "advices": [
+            "لا تضيّع الفرصة وابدأ الآن",
+            "ابتسم وتفاءل بالخير",
+            "قلل التردد وثق بقرارك",
+            "خلي قلبك صافي وروحك مرتاحة",
+            "اهتم بتفاصيل صغيرة اليوم",
+            "استغل طاقتك في شي مفيد",
+        ],
+    },
+    "purple": {
+        "category": "الصحة والطاقة",
+        "cores": [
+            "جسمك يحتاج نوم وترتاح شوي",
+            "طاقتك ممتازة بس خفف القهوة والتوتر",
+            "قلبك صافي ومشاعرك مرتاحة",
+            "نشاطك اليوم عالي ومزاجك حلو",
+            "صحتك بخير والأيام الجاية فيها نشاط",
+            "جسمك يطلب ماء أكثر وحركة خفيفة",
+            "راحتك النفسية أهم من أي شي اليوم",
+            "توازنك الداخلي بيرجع لحاله قريباً",
+        ],
+        "advices": [
+            "اشرب ماء ونام بكير",
+            "امش 20 دقيقة وابتعد عن التوتر",
+            "خذ نفس عميق وارتاح من الشاشة شوي",
+            "كل شي خفيف وصحي اليوم",
+            "حافظ على ضحكتك فهي دواء",
+            "خلي يومك متوازن بين الشغل والراحة",
+        ],
+    },
+    "gold": {
+        "category": "النصيب والمستقبل",
+        "cores": [
+            "نصيبك قريب وشخص صادق بيدخل حياتك",
+            "مشروع أو فرصة عمل بتبلش قريباً",
+            "اللي تعبت عليه الفترة الماضية رح يثمر",
+            "خطوة عاطفية سعيدة جاية بالطريق",
+            "سفر أو تغيير مكان بيجيبلك حظ كبير",
+            "استقرار مادي قادم وارتياح بالبال",
+            "قرار مهم رح يكون صح ويغيّر مسارك للأحلى",
+            "شخص بيثق فيك رح يفتحلك باب مهم",
+        ],
+        "advices": [
+            "لا تستعجل وثق بالوقت",
+            "خطط منيح ونفذ بهدوء",
+            "خليك صادق مع حالك ومع الناس",
+            "استعد للخطوة الجاية بثقة",
+            "لا تترك الفرصة تفوتك",
+            "وازن بين عقلك وقلبك",
+        ],
+    },
+    "legend": {
+        "category": "الكشف الأسطوري",
+        "cores": [
+            "أنت من مواليد الحظ الذهبي ونصيبك كبير",
+            "طاقة ملكية وكل اللي ببالك رح يتحقق بإصرار",
+            "نجم اللايف! حظك استثنائي ورزقك واسع",
+            "كشف كامل: خير قادم وسعادة قريبة وتوفيق بكل خطوة",
+            "أنت محظوظ بالفطرة ومن يدعمك اليوم يشهد صعودك",
+            "أبواب كبيرة رح تنفتحلك قريباً وتترك أثر",
+            "حضورك قوي وتأثيرك واضح والناس تحبك",
+            "مرحلة جديدة ومشرقة بانتظارك قريباً جداً",
+        ],
+        "advices": [
+            "استمر ولا توقف، النجاح قريب",
+            "خليك واثق وقود الناس بطاقتك",
+            "اغتنم اللحظة وابدأ بأكبر خطوة",
+            "ضعف النية يجيب لك كل خير",
+            "خلي طموحك فوق أي عقبة",
+            "أنت قدها وقدود",
+        ],
+    },
+}
 
-                is_blocking = not connect_task.done()
+LUCKY_COLORS = ["الذهبي", "الأخضر", "الأزرق", "الوردي", "البنفسجي", "الأبيض", "الأحمر", "الفيروزي"]
 
-                connected = True
-                push_event({"type": "status", "connected": True, "username": username})
-                print(f"✅ Connected to @{username} ({'blocking' if is_blocking else 'non-blocking'})")
+clients = set()
+leaderboard = {}
+events_log = []
+event_counter = 0
+live_task = None
+live_client = None
+live_state = "idle"
+last_error = ""
 
-                while True:
-                    with state_lock:
-                        if generation != client_generation:
-                            if not connect_task.done():
-                                connect_task.cancel()
-                            return
-                    if disconnect_event.is_set():
-                        break
-                    if is_blocking and connect_task.done():
-                        try:
-                            exc = connect_task.exception()
-                            if exc:
-                                print("TikTok connection ended with error:", exc)
-                        except Exception:
-                            pass
-                        break
-                    await asyncio.sleep(1)
+# ذاكرة عدم التكرار
+deck_pools = {tier: [] for tier in FORTUNE_BANK}
+last_message_per_user = {}
 
-            except Exception as e:
-                print("TikTok connect error:", e)
-            finally:
-                connected = False
-                push_event({"type": "status", "connected": False, "username": username})
 
-            await asyncio.sleep(15)
+def resolve_tier(gift_name: str, diamonds: int = 0) -> str:
+    name = (gift_name or "").strip().lower()
+    if name in GIFT_TIERS:
+        return GIFT_TIERS[name]
+    if any(k in name for k in ("galaxy", "lion", "car", "universe")):
+        return "legend"
+    if any(k in name for k in ("crown", "heart", "hug", "love", "donut")):
+        return "gold"
+    if any(k in name for k in ("banana", "pepper", "chili", "ice", "perfume")):
+        return "purple"
+    if diamonds >= 300:
+        return "legend"
+    if diamonds >= 20:
+        return "gold"
+    if diamonds >= 8:
+        return "purple"
+    return "blue"
 
-    loop = asyncio.new_event_loop()
-    asyncio.set_event_loop(loop)
-    with state_lock:
-        client_loop = loop
-    try:
-        loop.run_until_complete(_run())
-    except Exception as e:
-        connected = False
-        print("TikTok loop error:", e)
-    finally:
+
+def draw_unique(tier: str, key: str):
+    bank = FORTUNE_BANK[tier][key]
+    pool = deck_pools[tier]
+    # نبني رزمة مخلوطة لكل مستوى إذا فضي
+    if not pool:
+        indices = list(range(len(FORTUNE_BANK[tier]["cores"])))
+        random.shuffle(indices)
+        deck_pools[tier] = [("core", i) for i in indices]
+        # نضيف نصائح مخلوطة
+        adv_indices = list(range(len(FORTUNE_BANK[tier]["advices"])))
+        random.shuffle(adv_indices)
+        deck_pools[tier] += [("advice", i) for i in adv_indices]
+
+    # اختار عنصر من النوع المطلوب من الرزمة
+    for pos, (kind, idx) in enumerate(pool):
+        if kind == key:
+            pool.pop(pos)
+            return bank[idx]
+    # إذا خلص النوع، اختار عشوائي
+    return random.choice(bank)
+
+
+def pick_fortune(tier: str, user: str = ""):
+    bank = FORTUNE_BANK.get(tier) or FORTUNE_BANK["blue"]
+    category = bank["category"]
+
+    core = draw_unique(tier, "core")
+    advice = draw_unique(tier, "advice")
+
+    # منع نفس الرسالة لنفس المستخدم مرتين ورا بعض
+    prev = last_message_per_user.get(user)
+    for _ in range(4):
+        if core != prev:
+            break
+        core = draw_unique(tier, "core")
+    last_message_per_user[user] = core
+
+    lucky_num = random.randint(1, 99)
+    lucky_color = random.choice(LUCKY_COLORS)
+    percent = random.randint(65, 99)
+
+    fortune = f"{core}. {advice}. 🔢 {lucky_num} | 🎨 {lucky_color} | ⚡ {percent}%"
+    return category, fortune
+
+
+def update_leaderboard(user, avatar, diamonds, count=1):
+    if not user:
+        return
+    entry = leaderboard.get(user)
+    if not entry:
+        entry = {"user": user, "avatar": avatar or "", "diamonds": 0, "gifts": 0}
+        leaderboard[user] = entry
+    if avatar and not entry["avatar"]:
+        entry["avatar"] = avatar
+    entry["diamonds"] += max(0, diamonds) * max(1, count)
+    entry["gifts"] += max(1, count)
+
+
+def get_top_leaderboard(limit=5):
+    return sorted(leaderboard.values(), key=lambda x: (x["diamonds"], x["gifts"]), reverse=True)[:limit]
+
+
+async def broadcast(data):
+    payload = json.dumps(data, ensure_ascii=False)
+    dead = []
+    for ws in list(clients):
         try:
-            loop.close()
+            await ws.send_text(payload)
+        except Exception:
+            dead.append(ws)
+    for ws in dead:
+        clients.discard(ws)
+
+
+async def push_event(data):
+    global event_counter
+    event_counter += 1
+    item = dict(data)
+    item["id"] = event_counter
+    item["ts"] = time.time()
+    events_log.append(item)
+    if len(events_log) > 120:
+        del events_log[:-120]
+    await broadcast(item)
+    return item
+
+
+async def broadcast_status():
+    await push_event({
+        "type": "status",
+        "username": ACTIVE_USERNAME,
+        "state": live_state,
+        "connected": live_state == "connected",
+        "error": last_error,
+    })
+
+
+def make_client(username):
+    kwargs = {"unique_id": username}
+    euler_key = os.getenv("EULER_API_KEY", "").strip()
+    if euler_key:
+        try:
+            kwargs["euler_stream_api_key"] = euler_key
+        except Exception:
+            pass
+
+    c = TikTokLiveClient(**kwargs)
+
+    @c.on(ConnectEvent)
+    async def on_connect(event: ConnectEvent):
+        global live_state, last_error
+        live_state = "connected"
+        last_error = ""
+        print(f"[LIVE] Connected @{event.unique_id}", flush=True)
+        await push_event({"type": "connect", "user": event.unique_id})
+        await broadcast_status()
+
+    @c.on(GiftEvent)
+    async def on_gift(event: GiftEvent):
+        name = event.gift.name or ""
+        diamonds = event.gift.diamond_count or GIFT_DIAMONDS.get(name.lower(), 10)
+        tier = resolve_tier(name, diamonds)
+        category, fortune = pick_fortune(tier, event.user.nickname)
+
+        avatar = ""
+        try:
+            if event.user.avatar_thumb and event.user.avatar_thumb.url_list:
+                avatar = event.user.avatar_thumb.url_list[0]
+        except Exception:
+            pass
+        count = event.repeat_count or 1
+
+        print(f"[GIFT] {event.user.nickname} -> {name} x{count} => {tier}", flush=True)
+
+        update_leaderboard(event.user.nickname, avatar, diamonds, count)
+
+        await push_event({
+            "type": "gift",
+            "user": event.user.nickname,
+            "avatar": avatar,
+            "gift": name,
+            "count": count,
+            "diamonds": diamonds * count,
+            "tier": tier,
+            "category": category,
+            "fortune": fortune,
+        })
+        await push_event({"type": "leaderboard", "top": get_top_leaderboard()})
+
+    @c.on(CommentEvent)
+    async def on_comment(event: CommentEvent):
+        await push_event({"type": "comment", "user": event.user.nickname, "text": event.comment})
+
+    return c
+
+
+async def run_live_client(c):
+    global live_state, last_error
+    while True:
+        try:
+            live_state = "connecting"
+            last_error = ""
+            await broadcast_status()
+            print(f"[LIVE] Connecting @{ACTIVE_USERNAME} ...", flush=True)
+            await c.start()
+        except asyncio.CancelledError:
+            live_state = "idle"
+            raise
+        except Exception as e:
+            live_state = "error"
+            last_error = str(e)[:180]
+            print(f"[LIVE] Error: {e}", flush=True)
+            await broadcast_status()
+        await asyncio.sleep(4)
+
+
+async def switch_username(new_username: str):
+    global ACTIVE_USERNAME, live_task, live_client, live_state, last_error
+    clean = (new_username or "").strip().lstrip("@")
+    if not clean:
+        return {"ok": False, "error": "اكتب اسم يوزر تيك توك أول"}
+
+    if live_task:
+        live_task.cancel()
+        try:
+            await live_task
+        except Exception:
+            pass
+        live_task = None
+
+    if live_client:
+        try:
+            if hasattr(live_client, "disconnect"):
+                await live_client.disconnect()
+        except Exception:
+            pass
+        live_client = None
+
+    ACTIVE_USERNAME = clean
+    live_state = "connecting"
+    last_error = ""
+
+    try:
+        with open("tiktok_username.txt", "w", encoding="utf-8") as f:
+            f.write(clean)
+    except Exception:
+        pass
+
+    live_client = make_client(clean)
+    live_task = asyncio.create_task(run_live_client(live_client))
+    await broadcast_status()
+    return {"ok": True, "username": clean, "state": live_state}
+
+
+@asynccontextmanager
+async def lifespan(app: FastAPI):
+    global live_task, live_client, live_state
+    if ACTIVE_USERNAME:
+        live_client = make_client(ACTIVE_USERNAME)
+        live_task = asyncio.create_task(run_live_client(live_client))
+    else:
+        live_state = "no_user"
+    yield
+    if live_task:
+        live_task.cancel()
+        try:
+            await live_task
         except Exception:
             pass
 
 
-def restart_tiktok(username: str):
-    global client_generation, connected, client
-    with state_lock:
-        client_generation += 1
-        gen = client_generation
-        connected = False
-        old_client = client
-        old_loop = client_loop
-    try:
-        if old_client is not None and old_loop is not None and hasattr(old_client, "disconnect"):
-            asyncio.run_coroutine_threadsafe(old_client.disconnect(), old_loop)
-    except Exception:
-        pass
-    t = threading.Thread(target=start_tiktok_client, args=(username, gen), daemon=True)
-    t.start()
+app = FastAPI(lifespan=lifespan)
 
 
-# ---------- Routes ----------
 @app.get("/")
 async def index():
-    return FileResponse(BASE_DIR / "index.html")
+    if os.path.isfile("index.html"):
+        return FileResponse("index.html", media_type="text/html")
+    return HTMLResponse("<h1>index.html not found</h1>", status_code=404)
 
 
-@app.get("/overlay")
-async def overlay():
-    p = BASE_DIR / "overlay.html"
-    if p.exists():
-        return FileResponse(p)
-    return FileResponse(BASE_DIR / "index.html")
-
-
-@app.get("/api/assets")
-async def api_assets():
-    files = [
-        f.name for f in ASSETS_DIR.iterdir()
-        if f.is_file() and f.suffix.lower() in {
-            ".gif", ".png", ".webp", ".jpg", ".jpeg", ".svg",
-            ".mp4", ".webm", ".mov"
-        }
-    ]
-    return {"assets": files}
-
-
-@app.get("/api/poll")
-async def api_poll(since: str = None):
-    with state_lock:
-        if since is None:
-            # توافق قديم: نسحب ونمسح (overlay القديم فقط)
-            events = list(events_queue)
-            events_queue.clear()
-        else:
-            try:
-                s = int(since)
-            except Exception:
-                s = 0
-            events = [e for e in event_log if e.get("seq", 0) > s]
-        latest = event_seq
-        top = sorted(leaderboard.values(), key=lambda x: x["diamonds"], reverse=True)[:5]
-        status = {
-            "connected": connected,
-            "username": current_username,
-            "leaderboard": top
-        }
-    return {"events": events, "latestSeq": latest, "status": status}
+@app.get("/health")
+async def health():
+    return {
+        "status": "ok",
+        "username": ACTIVE_USERNAME or None,
+        "state": live_state,
+        "error": last_error,
+        "clients": len(clients),
+    }
 
 
 @app.get("/api/config")
-async def api_config_get():
-    return {"username": ACTIVE_USERNAME, "connected": connected}
+async def api_config():
+    return {
+        "username": ACTIVE_USERNAME or "",
+        "state": live_state,
+        "error": last_error,
+    }
 
 
-@app.post("/api/config")
-async def api_config_post(request: Request):
-    global ACTIVE_USERNAME
-    try:
-        data = await request.json()
-    except Exception:
-        data = {}
-    new_user = (data.get("username") or "").replace("@", "").strip()
-    if not new_user:
-        return JSONResponse({"ok": False, "error": "اكتب اسم المستخدم"}, status_code=400)
-    ACTIVE_USERNAME = new_user
-    restart_tiktok(ACTIVE_USERNAME)
-    return {"ok": True, "username": ACTIVE_USERNAME}
+@app.get("/api/poll")
+async def api_poll(since: int = 0):
+    new_events = [e for e in events_log if e["id"] > since]
+    return {
+        "events": new_events,
+        "last_id": event_counter,
+        "top": get_top_leaderboard(),
+        "username": ACTIVE_USERNAME or "",
+        "state": live_state,
+        "error": last_error,
+    }
 
 
 @app.post("/api/set-user")
-async def api_set_user(request: Request):
-    return await api_config_post(request)
+async def api_set_user(username: str = Query(default="")):
+    return await switch_username(username)
 
 
-@app.get("/api/test-gift")
-async def api_test_gift(gift: str = "Galaxy", diamonds: int = 1000, user: str = "مشاهد تجريبي", repeat: int = 1):
-    single = max(1, diamonds)
-    total = max(1, single * max(1, repeat))
-    action = decide_action(gift, single, total)
-    update_leaderboard(user, "", total)
-    push_event({
+@app.get("/api/set-user/{username}")
+async def api_set_user_get(username: str):
+    return await switch_username(username)
+
+
+@app.get("/leaderboard")
+async def get_leaderboard():
+    return {"top": get_top_leaderboard()}
+
+
+@app.websocket("/ws")
+async def websocket_endpoint(ws: WebSocket):
+    await ws.accept()
+    clients.add(ws)
+    try:
+        await ws.send_text(json.dumps({"type": "leaderboard", "top": get_top_leaderboard()}, ensure_ascii=False))
+        await ws.send_text(json.dumps({
+            "type": "status", "username": ACTIVE_USERNAME, "state": live_state,
+            "connected": live_state == "connected", "error": last_error,
+        }, ensure_ascii=False))
+        while True:
+            await ws.receive_text()
+    except WebSocketDisconnect:
+        clients.discard(ws)
+    except Exception:
+        clients.discard(ws)
+
+
+@app.get("/test/card/{tier}")
+async def test_card(tier: str, user: str = "ضيف_اللايف"):
+    tier = tier if tier in FORTUNE_BANK else "blue"
+    category, fortune = pick_fortune(tier, user)
+    diamonds = {"blue": 1, "purple": 10, "gold": 30, "legend": 500}.get(tier, 1)
+    update_leaderboard(user, "", diamonds, 1)
+    await push_event({
         "type": "gift",
-        "action": action,
-        "gift": gift,
         "user": user,
-        "diamonds": total,
-        "repeatCount": repeat
+        "gift": f"بطاقة {tier}",
+        "count": 1,
+        "diamonds": diamonds,
+        "tier": tier,
+        "category": category,
+        "fortune": fortune,
     })
-    return {"ok": True, "gift": gift, "diamonds": total, "action": action}
+    await push_event({"type": "leaderboard", "top": get_top_leaderboard()})
+    return {"tier": tier, "category": category, "fortune": fortune}
 
 
-@app.get("/api/health")
-async def api_health():
-    return "ok"
-
-
-@app.on_event("startup")
-async def _startup():
-    global client_generation
-    with state_lock:
-        gen = client_generation + 1
-        client_generation = gen
-    threading.Thread(target=start_tiktok_client, args=(ACTIVE_USERNAME, gen), daemon=True).start()
+@app.get("/test/reset")
+async def test_reset():
+    leaderboard.clear()
+    deck_pools.update({t: [] for t in FORTUNE_BANK})
+    last_message_per_user.clear()
+    await push_event({"type": "leaderboard", "top": []})
+    return {"reset": True}
 
 
 if __name__ == "__main__":
-    port = int(os.getenv("PORT", "8000"))
-    uvicorn.run(app, host="0.0.0.0", port=port, log_level="info")
+    import uvicorn
+    uvicorn.run(app, host="0.0.0.0", port=int(os.getenv("PORT", "8000")))
