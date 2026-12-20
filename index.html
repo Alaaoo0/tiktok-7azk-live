@@ -41,7 +41,6 @@
             font-size: clamp(11px, 2.2vw, 16px); opacity: .85; margin-top: 2px;
         }
 
-        /* 4 بطاقات بالوسط */
         .cards-grid {
             position: absolute; top: 15%; left: 50%; transform: translateX(-50%);
             width: 94vw; max-width: 980px;
@@ -58,7 +57,7 @@
         }
 
         .card-3d {
-            position: relative; width: 100%; height: clamp(210px, 34vh, 310px);
+            position: relative; width: 100%; height: clamp(230px, 36vh, 330px);
             transform-style: preserve-3d;
             transition: transform .65s cubic-bezier(.2,.9,.3,1.15);
             border-radius: 18px;
@@ -74,7 +73,6 @@
             overflow: hidden;
         }
 
-        /* الوجه الخلفي (المغلق) */
         .card-back {
             background:
                 radial-gradient(circle at 50% 35%, rgba(255,255,255,.18), transparent 55%),
@@ -102,7 +100,6 @@
             border: 1px solid rgba(255,215,107,.5);
         }
 
-        /* ألوان البطاقات */
         .tier-blue .card-back { background: linear-gradient(160deg, #103a6b, #081b36 75%); border-color: #59b7ff; }
         .tier-blue .card-tier-badge { color: #9fd8ff; }
         .tier-purple .card-back { background: linear-gradient(160deg, #4b1c71, #1e092e 75%); border-color: #d07bff; }
@@ -112,34 +109,33 @@
         .tier-legend .card-back { background: linear-gradient(160deg, #7a0b3b, #260210 75%); border-color: #ff4d8d; }
         .tier-legend .card-tier-badge { color: #ff9ec4; }
 
-        /* الوجه الأمامي (المفتوح) */
         .card-front {
             background: linear-gradient(170deg, #fdf6e3, #f3e3c3);
             color: #24120c; transform: rotateY(180deg);
             border-color: #ffd86b;
             justify-content: flex-start; gap: 5px;
-            text-align: center;
+            text-align: center; padding: 9px 8px;
         }
         .front-category {
-            font-size: clamp(11px, 2vw, 14px); font-weight: 900;
+            font-size: clamp(10px, 1.9vw, 13px); font-weight: 900;
             background: #2b1640; color: #ffd86b;
             padding: 2px 10px; border-radius: 14px;
         }
         .front-owner {
-            font-size: clamp(11px, 2vw, 14px); font-weight: 900; color: #7a1c4d;
+            font-size: clamp(10px, 1.9vw, 13px); font-weight: 900; color: #7a1c4d;
             white-space: nowrap; overflow: hidden; text-overflow: ellipsis; max-width: 95%;
         }
         .front-fortune {
-            font-size: clamp(11px, 1.9vw, 14px); font-weight: 800; line-height: 1.38;
-            color: #2a1710; padding: 2px 4px; overflow: hidden;
+            font-size: clamp(10px, 1.85vw, 13.5px); font-weight: 800; line-height: 1.36;
+            color: #2a1710; padding: 2px 3px; overflow: hidden;
+            max-height: 64%; width: 100%;
         }
 
         .card-label {
-            margin-top: 6px; font-size: clamp(11px, 2vw, 14px); font-weight: 900;
-            color: #fff; text-shadow: 0 2px 6px #000;
+            margin-top: 6px; font-size: clamp(10px, 1.8vw, 13px); font-weight: 900;
+            color: #fff; text-shadow: 0 2px 6px #000; text-align: center;
         }
 
-        /* أقوى الكشافين يمين */
         .leaderboard-box {
             position: absolute; top: 12px; right: 10px; z-index: 24; width: 36%; max-width: 230px;
             background: rgba(20,10,30,.82); backdrop-filter: blur(8px);
@@ -162,7 +158,6 @@
         .lb-diamonds { color: #7df9ff; font-weight: 900; }
         .gg-empty { font-size: 11px; opacity: .65; text-align: center; padding: 4px 0; }
 
-        /* التنبيهات */
         .alerts-container {
             position: absolute; bottom: 20%; right: 10px; width: 58%; z-index: 26;
             display: flex; flex-direction: column-reverse; align-items: flex-end; gap: 6px;
@@ -181,10 +176,9 @@
             100% { opacity: 0; transform: translateY(12px); }
         }
 
-        /* آخر الكشوفات */
         .history-box {
             position: absolute; bottom: 10%; left: 10px; z-index: 24;
-            width: 48%; max-width: 320px;
+            width: 48%; max-width: 340px;
             background: rgba(18,10,26,.78); backdrop-filter: blur(6px);
             border-radius: 14px; padding: 6px 10px;
             border: 1px solid rgba(255,255,255,.16);
@@ -247,7 +241,7 @@
 
     <div class="top-bar">
         <div class="game-title">🃏 كشف البطاقات — نصيبك وحظك LIVE</div>
-        <div class="game-sub">ابعت الهدية المطابقة للسعر واكشف بطاقتك فوراً!</div>
+        <div class="game-sub">ابعت الهدية المطابقة واكشف بطاقة مخصصة إلك فوراً!</div>
     </div>
 
     <div class="cards-grid" id="cardsGrid"></div>
@@ -301,6 +295,7 @@
         let speechEnabled = true;
         let currentUsername = "";
         let currentState = "idle";
+        let genReady = false;
         let lastEventId = 0;
         const processedIds = new Set();
         const flipTimers = {};
@@ -357,7 +352,23 @@
             `).join("");
         }
 
-        function flipCard(tier, user, category, fortune, duration = 6500) {
+        function showOpening(tier, user, category) {
+            const slot = document.getElementById(`slot-${tier}`);
+            if (!slot) return;
+
+            document.getElementById(`cat-${tier}`).textContent = category || "جاري الكشف...";
+            document.getElementById(`owner-${tier}`).textContent = user || "مشاهد";
+            document.getElementById(`fort-${tier}`).textContent = "جاري سحب الكشف الخاص بك...";
+
+            slot.classList.add("flipped");
+
+            clearTimeout(flipTimers[tier]);
+            flipTimers[tier] = setTimeout(() => {
+                slot.classList.remove("flipped");
+            }, 9000);
+        }
+
+        function flipCard(tier, user, category, fortune, duration = 8500) {
             const slot = document.getElementById(`slot-${tier}`);
             if (!slot) return;
 
@@ -375,17 +386,8 @@
 
         function previewTier(tier) {
             unlockAudio();
-            const sample = {
-                blue: ["الحظ اليومي", "حظك اليوم أخضر والخير جاي بالطريق!"],
-                purple: ["الصحة والطاقة", "طاقتك عالية، اشرب ماء وارتاح شوي."],
-                gold: ["النصيب والمستقبل", "نصيبك قريب ومستقبلك مشرق بإذن الله."],
-                legend: ["الكشف الأسطوري", "نجم اللايف! حظ استثنائي ورزق واسع."]
-            }[tier] || ["الكشف", "حظ سعيد!"];
-
-            addAlert(`🃏 ضيف_اللايف كشف ${sample[0]}!`);
-            flipCard(tier, "ضيف_اللايف", sample[0], sample[1]);
-            speakArabic(`كشف ${sample[0]}: ${sample[1]}`);
-            fetch(`/test/card/${tier}?user=${encodeURIComponent("ضيف_اللايف")}`).catch(() => {});
+            showOpening(tier, "ضيف_اللايف", "جاري الكشف...");
+            fetch(`/test/card/${tier}?user=${encodeURIComponent("ضيف_اللايف")}&handle=guest`).catch(() => {});
         }
 
         function unlockAudio() {
@@ -423,9 +425,10 @@
             if (!speechEnabled || !("speechSynthesis" in window)) return;
             try {
                 window.speechSynthesis.cancel();
-                const u = new SpeechSynthesisUtterance(text);
+                const shortText = text.length > 150 ? text.slice(0, 150) : text;
+                const u = new SpeechSynthesisUtterance(shortText);
                 u.lang = "ar-SA";
-                u.rate = 0.98;
+                u.rate = 1.0;
                 u.pitch = 1.12;
                 u.volume = 1;
                 const voices = window.speechSynthesis.getVoices() || [];
@@ -473,14 +476,15 @@
                 linkBtn.textContent = "🔗 ربط الحساب";
                 return;
             }
+            const genMark = genReady ? " ⚡" : "";
             if (currentState === "connected") {
-                statusPill.textContent = `🟢 متصل @${currentUsername}`;
+                statusPill.textContent = `🟢 متصل @${currentUsername}${genMark}`;
                 linkBtn.textContent = `🔗 @${currentUsername} 🟢`;
             } else if (currentState === "connecting") {
-                statusPill.textContent = `🟡 جاري الاتصال @${currentUsername}`;
+                statusPill.textContent = `🟡 جاري الاتصال @${currentUsername}${genMark}`;
                 linkBtn.textContent = `🔗 @${currentUsername} 🟡`;
             } else {
-                statusPill.textContent = `🔴 غير متصل @${currentUsername}`;
+                statusPill.textContent = `🔴 غير متصل @${currentUsername}${genMark}`;
                 linkBtn.textContent = `🔗 @${currentUsername} 🔴`;
             }
         }
@@ -493,22 +497,24 @@
                 if (data.id > lastEventId) lastEventId = data.id;
             }
 
-            if (data.type === "gift") {
+            if (data.type === "opening") {
+                showOpening(data.tier || "blue", data.user || "مشاهد", "جاري الكشف...");
+            } else if (data.type === "gift") {
                 const tier = data.tier || "blue";
                 const user = data.user || "مشاهد";
-                const gift = data.gift || "هدية";
                 const category = data.category || "الكشف";
                 const fortune = data.fortune || "حظ سعيد!";
 
-                addAlert(`🃏 ${user} أرسل ${gift} وفتح ${category}!`);
-                flipCard(tier, user, category, fortune);
+                addAlert(`🃏 ${user} فتح ${category}!`);
+                flipCard(tier, user, category, fortune, 8500);
                 addHistory(user, category, fortune);
-                speakArabic(`${user} فتح ${category}. ${fortune}`);
+                speakArabic(`${user}. ${fortune}`);
             } else if (data.type === "leaderboard") {
                 renderLeaderboard(data.top);
             } else if (data.type === "status") {
                 currentUsername = data.username || currentUsername;
                 currentState = data.state || currentState;
+                genReady = !!data.gen_ready;
                 updateStatusUI();
             }
         }
@@ -519,6 +525,7 @@
                 const data = await res.json();
                 currentUsername = data.username || currentUsername;
                 currentState = data.state || currentState;
+                if (typeof data.gen_ready === "boolean") genReady = data.gen_ready;
                 updateStatusUI();
                 if (Array.isArray(data.top)) renderLeaderboard(data.top);
                 if (Array.isArray(data.events)) data.events.forEach(handleEvent);
