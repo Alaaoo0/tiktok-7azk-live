@@ -1,0 +1,577 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
+    <meta http-equiv="Cache-Control" content="no-store" />
+    <title>🃏 كشف البطاقات LIVE</title>
+    <link href="https://fonts.googleapis.com/css2?family=Cairo:wght@700;900&display=swap" rel="stylesheet">
+    <style>
+        * { box-sizing: border-box; margin: 0; padding: 0; font-family: 'Cairo', sans-serif; user-select: none; -webkit-tap-highlight-color: transparent; }
+        html, body {
+            width: 100vw; height: 100dvh; overflow: hidden;
+            background: radial-gradient(circle at 50% 20%, #2b1640 0%, #12081c 55%, #06030a 100%);
+            color: #fff; position: relative;
+        }
+        body.clean { cursor: none; }
+
+        .bg-stars {
+            position: fixed; inset: 0; z-index: 0; pointer-events: none;
+            background-image:
+                radial-gradient(2px 2px at 15% 20%, #fff, transparent),
+                radial-gradient(2px 2px at 80% 15%, #ffd86b, transparent),
+                radial-gradient(1.5px 1.5px at 35% 70%, #7df9ff, transparent),
+                radial-gradient(2px 2px at 70% 60%, #ff80ab, transparent),
+                radial-gradient(1.5px 1.5px at 90% 80%, #fff, transparent),
+                radial-gradient(2px 2px at 25% 85%, #ffd86b, transparent);
+            opacity: .75;
+        }
+
+        .top-bar {
+            position: absolute; top: 12px; left: 50%; transform: translateX(-50%);
+            z-index: 25; text-align: center; width: 92vw;
+        }
+        .game-title {
+            font-size: clamp(20px, 4.8vw, 38px); font-weight: 900;
+            background: linear-gradient(90deg, #ffd86b, #ff6b9d, #7df9ff);
+            -webkit-background-clip: text; background-clip: text; color: transparent;
+            filter: drop-shadow(0 4px 10px rgba(0,0,0,.7));
+        }
+        .game-sub {
+            font-size: clamp(11px, 2.2vw, 16px); opacity: .85; margin-top: 2px;
+        }
+
+        /* 4 بطاقات بالوسط */
+        .cards-grid {
+            position: absolute; top: 15%; left: 50%; transform: translateX(-50%);
+            width: 94vw; max-width: 980px;
+            display: grid; grid-template-columns: repeat(2, 1fr); gap: 14px;
+            z-index: 10;
+        }
+        @media (min-width: 720px) {
+            .cards-grid { grid-template-columns: repeat(4, 1fr); }
+        }
+
+        .card-slot {
+            perspective: 1200px; cursor: pointer;
+            display: flex; flex-direction: column; align-items: center;
+        }
+
+        .card-3d {
+            position: relative; width: 100%; height: clamp(210px, 34vh, 310px);
+            transform-style: preserve-3d;
+            transition: transform .65s cubic-bezier(.2,.9,.3,1.15);
+            border-radius: 18px;
+        }
+        .card-slot.flipped .card-3d { transform: rotateY(180deg); }
+
+        .card-face {
+            position: absolute; inset: 0; backface-visibility: hidden;
+            border-radius: 18px; padding: 10px;
+            display: flex; flex-direction: column; align-items: center; justify-content: space-between;
+            box-shadow: 0 14px 32px rgba(0,0,0,.65);
+            border: 2px solid rgba(255,255,255,.25);
+            overflow: hidden;
+        }
+
+        /* الوجه الخلفي (المغلق) */
+        .card-back {
+            background:
+                radial-gradient(circle at 50% 35%, rgba(255,255,255,.18), transparent 55%),
+                linear-gradient(160deg, #3a1c5c, #1a0b2e 70%);
+            border-color: rgba(255,215,107,.55);
+        }
+        .card-back .pattern {
+            position: absolute; inset: 8px; border-radius: 12px;
+            border: 1px dashed rgba(255,215,107,.45);
+            pointer-events: none;
+        }
+        .card-tier-badge {
+            z-index: 2; padding: 3px 12px; border-radius: 20px;
+            font-size: clamp(11px, 2vw, 14px); font-weight: 900;
+            background: rgba(0,0,0,.55); border: 1px solid rgba(255,255,255,.3);
+        }
+        .card-icon {
+            z-index: 2; font-size: clamp(48px, 11vw, 84px);
+            filter: drop-shadow(0 6px 14px rgba(0,0,0,.7));
+        }
+        .card-price {
+            z-index: 2; font-size: clamp(13px, 2.4vw, 18px); font-weight: 900;
+            color: #ffe28a; background: rgba(0,0,0,.6);
+            padding: 3px 14px; border-radius: 16px;
+            border: 1px solid rgba(255,215,107,.5);
+        }
+
+        /* ألوان البطاقات */
+        .tier-blue .card-back { background: linear-gradient(160deg, #103a6b, #081b36 75%); border-color: #59b7ff; }
+        .tier-blue .card-tier-badge { color: #9fd8ff; }
+        .tier-purple .card-back { background: linear-gradient(160deg, #4b1c71, #1e092e 75%); border-color: #d07bff; }
+        .tier-purple .card-tier-badge { color: #e4a9ff; }
+        .tier-gold .card-back { background: linear-gradient(160deg, #6e4a08, #2a1800 75%); border-color: #ffd86b; }
+        .tier-gold .card-tier-badge { color: #ffe28a; }
+        .tier-legend .card-back { background: linear-gradient(160deg, #7a0b3b, #260210 75%); border-color: #ff4d8d; }
+        .tier-legend .card-tier-badge { color: #ff9ec4; }
+
+        /* الوجه الأمامي (المفتوح) */
+        .card-front {
+            background: linear-gradient(170deg, #fdf6e3, #f3e3c3);
+            color: #24120c; transform: rotateY(180deg);
+            border-color: #ffd86b;
+            justify-content: flex-start; gap: 5px;
+            text-align: center;
+        }
+        .front-category {
+            font-size: clamp(11px, 2vw, 14px); font-weight: 900;
+            background: #2b1640; color: #ffd86b;
+            padding: 2px 10px; border-radius: 14px;
+        }
+        .front-owner {
+            font-size: clamp(11px, 2vw, 14px); font-weight: 900; color: #7a1c4d;
+            white-space: nowrap; overflow: hidden; text-overflow: ellipsis; max-width: 95%;
+        }
+        .front-fortune {
+            font-size: clamp(11px, 1.9vw, 14px); font-weight: 800; line-height: 1.38;
+            color: #2a1710; padding: 2px 4px; overflow: hidden;
+        }
+
+        .card-label {
+            margin-top: 6px; font-size: clamp(11px, 2vw, 14px); font-weight: 900;
+            color: #fff; text-shadow: 0 2px 6px #000;
+        }
+
+        /* أقوى الكشافين يمين */
+        .leaderboard-box {
+            position: absolute; top: 12px; right: 10px; z-index: 24; width: 36%; max-width: 230px;
+            background: rgba(20,10,30,.82); backdrop-filter: blur(8px);
+            border-radius: 16px; padding: 7px 10px;
+            border: 1px solid rgba(255,215,107,.45);
+            box-shadow: 0 10px 25px rgba(0,0,0,.5);
+        }
+        .lb-title {
+            font-size: clamp(10px, 1.8vw, 13px); font-weight: 900; color: #ffd86b;
+            display: flex; justify-content: space-between; margin-bottom: 4px;
+            border-bottom: 1px solid rgba(255,215,107,.2); padding-bottom: 3px;
+        }
+        .lb-row {
+            display: flex; justify-content: space-between; gap: 4px; padding: 2px 0;
+            font-size: clamp(9px, 1.6vw, 12px); font-weight: 700;
+            border-bottom: 1px dashed rgba(255,255,255,.08);
+        }
+        .lb-row:last-child { border-bottom: none; }
+        .lb-name { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; max-width: 11vw; }
+        .lb-diamonds { color: #7df9ff; font-weight: 900; }
+        .gg-empty { font-size: 11px; opacity: .65; text-align: center; padding: 4px 0; }
+
+        /* التنبيهات */
+        .alerts-container {
+            position: absolute; bottom: 20%; right: 10px; width: 58%; z-index: 26;
+            display: flex; flex-direction: column-reverse; align-items: flex-end; gap: 6px;
+            pointer-events: none;
+        }
+        .alert {
+            background: linear-gradient(90deg, rgba(255,45,110,.95), rgba(45,15,65,.95));
+            color: #fff; padding: 7px 14px; border-radius: 22px;
+            font-size: clamp(11px, 2vw, 16px); font-weight: 900;
+            border: 2px solid #ffd86b; animation: fadeInOut 5.5s forwards;
+        }
+        @keyframes fadeInOut {
+            0% { opacity: 0; transform: translateY(12px); }
+            10% { opacity: 1; transform: translateY(0); }
+            80% { opacity: 1; transform: translateY(0); }
+            100% { opacity: 0; transform: translateY(12px); }
+        }
+
+        /* آخر الكشوفات */
+        .history-box {
+            position: absolute; bottom: 10%; left: 10px; z-index: 24;
+            width: 48%; max-width: 320px;
+            background: rgba(18,10,26,.78); backdrop-filter: blur(6px);
+            border-radius: 14px; padding: 6px 10px;
+            border: 1px solid rgba(255,255,255,.16);
+            font-size: clamp(9px, 1.6vw, 12px);
+        }
+        .history-title { font-weight: 900; color: #ffb3c9; margin-bottom: 3px; }
+        .history-item {
+            white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+            padding: 2px 0; opacity: .92; border-bottom: 1px dashed rgba(255,255,255,.07);
+        }
+        .history-item:last-child { border-bottom: none; }
+
+        .status-pill {
+            position: absolute; top: 96px; right: 10px; z-index: 27;
+            padding: 3px 9px; border-radius: 14px;
+            background: rgba(0,0,0,.78); font-size: clamp(9px, 1.5vw, 11px);
+            font-weight: 800; border: 1px solid rgba(255,255,255,.22);
+            max-width: 36%; white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+        }
+
+        .quick-bar {
+            position: absolute; bottom: 2%; left: 8px; z-index: 30;
+            display: flex; gap: 6px; flex-wrap: wrap; transition: opacity .35s ease;
+        }
+        .quick-bar.hidden { opacity: 0; pointer-events: none; }
+        .mini-btn {
+            background: rgba(0,0,0,.78); color: #fff; border: 1px solid rgba(255,255,255,.28);
+            border-radius: 20px; padding: 6px 10px; font-size: clamp(10px, 1.7vw, 13px);
+            font-weight: 900; cursor: pointer;
+        }
+        .mini-btn.off { opacity: .55; }
+
+        .modal-backdrop {
+            position: fixed; inset: 0; z-index: 50; background: rgba(0,0,0,.75);
+            backdrop-filter: blur(5px); display: none; align-items: center; justify-content: center; padding: 18px;
+        }
+        .modal-backdrop.open { display: flex; }
+        .modal-card {
+            width: 100%; max-width: 360px; background: linear-gradient(160deg, #2b1620, #140a10);
+            border: 2px solid #ffd86b; border-radius: 22px; padding: 16px; text-align: center;
+            box-shadow: 0 18px 45px rgba(0,0,0,.75);
+        }
+        .modal-title { font-size: 18px; font-weight: 900; color: #ffd86b; margin-bottom: 8px; }
+        .modal-hint { font-size: 12px; opacity: .82; margin-bottom: 10px; line-height: 1.5; }
+        .modal-input {
+            width: 100%; padding: 10px 12px; border-radius: 14px; border: 2px solid rgba(255,255,255,.22);
+            background: rgba(0,0,0,.45); color: #fff; font-size: 16px; font-weight: 700;
+            text-align: center; direction: ltr; margin-bottom: 10px; outline: none;
+        }
+        .modal-status { font-size: 12px; font-weight: 700; margin-bottom: 10px; min-height: 18px; color: #7df9ff; }
+        .modal-actions { display: flex; gap: 8px; }
+        .modal-btn { flex: 1; padding: 10px; border-radius: 14px; border: none; font-weight: 900; font-size: 14px; cursor: pointer; }
+        .modal-btn.save { background: linear-gradient(90deg, #ff2a55, #ff6b00); color: #fff; }
+        .modal-btn.cancel { background: rgba(255,255,255,.12); color: #fff; }
+    </style>
+</head>
+<body>
+
+    <div class="bg-stars"></div>
+
+    <div class="top-bar">
+        <div class="game-title">🃏 كشف البطاقات — نصيبك وحظك LIVE</div>
+        <div class="game-sub">ابعت الهدية المطابقة للسعر واكشف بطاقتك فوراً!</div>
+    </div>
+
+    <div class="cards-grid" id="cardsGrid"></div>
+
+    <div class="leaderboard-box">
+        <div class="lb-title"><span>🏆 أقوى الكشّافين</span><span>💎</span></div>
+        <div id="lbList"><div class="gg-empty">لسا ما في كشوفات...</div></div>
+    </div>
+
+    <div id="statusPill" class="status-pill">جاري التحميل...</div>
+
+    <div class="history-box">
+        <div class="history-title">📜 آخر الكشوفات</div>
+        <div id="historyList"><div class="gg-empty">استنى أول هدية...</div></div>
+    </div>
+
+    <div class="alerts-container" id="alerts"></div>
+
+    <div class="quick-bar" id="quickBar">
+        <button class="mini-btn" id="audioBtn" onclick="unlockAudio()">🔊 الصوت</button>
+        <button class="mini-btn" id="ttsBtn" onclick="toggleTTS()">🗣️ صوت الكشف</button>
+        <button class="mini-btn" id="linkBtn" onclick="openLinkModal()">🔗 ربط الحساب</button>
+        <button class="mini-btn" onclick="goClean()">⛶ بث نظيف</button>
+    </div>
+
+    <div class="modal-backdrop" id="linkModal">
+        <div class="modal-card">
+            <div class="modal-title">🔗 ربط حساب التيك توك</div>
+            <div class="modal-hint">اكتب اسم يوزر التيك توك بدون @ وتأكد إنه الحساب فاتح لايف هلق.</div>
+            <input id="usernameInput" class="modal-input" type="text" placeholder="nova_scrolls" autocomplete="off" />
+            <div id="modalStatus" class="modal-status"></div>
+            <div class="modal-actions">
+                <button class="modal-btn save" onclick="saveUsername()">حفظ وربط 🚀</button>
+                <button class="modal-btn cancel" onclick="closeLinkModal()">إغلاق</button>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        const cardsGrid = document.getElementById("cardsGrid");
+        const alerts = document.getElementById("alerts");
+        const lbList = document.getElementById("lbList");
+        const historyList = document.getElementById("historyList");
+        const statusPill = document.getElementById("statusPill");
+        const quickBar = document.getElementById("quickBar");
+        const linkModal = document.getElementById("linkModal");
+        const usernameInput = document.getElementById("usernameInput");
+        const modalStatus = document.getElementById("modalStatus");
+        const linkBtn = document.getElementById("linkBtn");
+
+        let speechEnabled = true;
+        let currentUsername = "";
+        let currentState = "idle";
+        let lastEventId = 0;
+        const processedIds = new Set();
+        const flipTimers = {};
+
+        const CARDS = [
+            {
+                tier: "blue",
+                label: "بطاقة الحظ اليومي",
+                icon: "🔮",
+                price: "1 - 5 💎",
+                hint: "وردة / تيك توك / آيس كريم"
+            },
+            {
+                tier: "purple",
+                label: "بطاقة الصحة والطاقة",
+                icon: "🌿",
+                price: "10 - 15 💎",
+                hint: "موزة / فلفل / هدايا وسط"
+            },
+            {
+                tier: "gold",
+                label: "بطاقة النصيب والمستقبل",
+                icon: "👑",
+                price: "20 - 50 💎",
+                hint: "دونات / تاج / قلوب"
+            },
+            {
+                tier: "legend",
+                label: "بطاقة الكشف الأسطوري",
+                icon: "🌟",
+                price: "500+ 💎",
+                hint: "جالاكسي / أسد / سيارة"
+            }
+        ];
+
+        function renderCards() {
+            cardsGrid.innerHTML = CARDS.map(card => `
+                <div class="card-slot tier-${card.tier}" id="slot-${card.tier}" onclick="previewTier('${card.tier}')">
+                    <div class="card-3d">
+                        <div class="card-face card-back">
+                            <div class="pattern"></div>
+                            <span class="card-tier-badge">${card.label}</span>
+                            <span class="card-icon">${card.icon}</span>
+                            <span class="card-price">${card.price}</span>
+                        </div>
+                        <div class="card-face card-front">
+                            <span class="front-category" id="cat-${card.tier}">الكشف</span>
+                            <span class="front-owner" id="owner-${card.tier}">-</span>
+                            <div class="front-fortune" id="fort-${card.tier}">اضغط لتجربة البطاقة</div>
+                        </div>
+                    </div>
+                    <div class="card-label">${card.hint}</div>
+                </div>
+            `).join("");
+        }
+
+        function flipCard(tier, user, category, fortune, duration = 6500) {
+            const slot = document.getElementById(`slot-${tier}`);
+            if (!slot) return;
+
+            document.getElementById(`cat-${tier}`).textContent = category || "الكشف";
+            document.getElementById(`owner-${tier}`).textContent = user || "مشاهد";
+            document.getElementById(`fort-${tier}`).textContent = fortune || "حظ سعيد!";
+
+            slot.classList.add("flipped");
+
+            clearTimeout(flipTimers[tier]);
+            flipTimers[tier] = setTimeout(() => {
+                slot.classList.remove("flipped");
+            }, duration);
+        }
+
+        function previewTier(tier) {
+            unlockAudio();
+            const sample = {
+                blue: ["الحظ اليومي", "حظك اليوم أخضر والخير جاي بالطريق!"],
+                purple: ["الصحة والطاقة", "طاقتك عالية، اشرب ماء وارتاح شوي."],
+                gold: ["النصيب والمستقبل", "نصيبك قريب ومستقبلك مشرق بإذن الله."],
+                legend: ["الكشف الأسطوري", "نجم اللايف! حظ استثنائي ورزق واسع."]
+            }[tier] || ["الكشف", "حظ سعيد!"];
+
+            addAlert(`🃏 ضيف_اللايف كشف ${sample[0]}!`);
+            flipCard(tier, "ضيف_اللايف", sample[0], sample[1]);
+            speakArabic(`كشف ${sample[0]}: ${sample[1]}`);
+            fetch(`/test/card/${tier}?user=${encodeURIComponent("ضيف_اللايف")}`).catch(() => {});
+        }
+
+        function unlockAudio() {
+            if ("speechSynthesis" in window) {
+                window.speechSynthesis.cancel();
+                const u = new SpeechSynthesisUtterance("الصوت شغال");
+                u.lang = "ar-SA";
+                u.volume = 0.01;
+                window.speechSynthesis.speak(u);
+            }
+            document.getElementById("audioBtn").textContent = "🔊 الصوت شغال";
+        }
+
+        function toggleTTS() {
+            speechEnabled = !speechEnabled;
+            const btn = document.getElementById("ttsBtn");
+            btn.classList.toggle("off", !speechEnabled);
+            btn.textContent = speechEnabled ? "🗣️ صوت الكشف" : "🔇 الكشف مسكر";
+            if (!speechEnabled && "speechSynthesis" in window) window.speechSynthesis.cancel();
+        }
+
+        function goClean() {
+            unlockAudio();
+            const el = document.documentElement;
+            if (el.requestFullscreen) el.requestFullscreen().catch(()=>{});
+            else if (el.webkitRequestFullscreen) el.webkitRequestFullscreen();
+            if (screen.orientation && screen.orientation.lock) {
+                screen.orientation.lock("portrait").catch(()=>{});
+            }
+            document.body.classList.add("clean");
+            setTimeout(() => quickBar.classList.add("hidden"), 1200);
+        }
+
+        function speakArabic(text) {
+            if (!speechEnabled || !("speechSynthesis" in window)) return;
+            try {
+                window.speechSynthesis.cancel();
+                const u = new SpeechSynthesisUtterance(text);
+                u.lang = "ar-SA";
+                u.rate = 0.98;
+                u.pitch = 1.12;
+                u.volume = 1;
+                const voices = window.speechSynthesis.getVoices() || [];
+                const ar = voices.find(v => v.lang && v.lang.toLowerCase().startsWith("ar"));
+                if (ar) u.voice = ar;
+                window.speechSynthesis.speak(u);
+            } catch (e) {}
+        }
+
+        function addAlert(text) {
+            const div = document.createElement("div");
+            div.className = "alert";
+            div.textContent = text;
+            alerts.appendChild(div);
+            while (alerts.children.length > 3) alerts.firstElementChild.remove();
+            setTimeout(() => { if (div.parentNode) div.remove(); }, 6000);
+        }
+
+        function addHistory(user, category, fortune) {
+            const item = document.createElement("div");
+            item.className = "history-item";
+            item.textContent = `${user} ← ${category}: ${fortune}`;
+            historyList.prepend(item);
+            while (historyList.children.length > 4) historyList.lastElementChild.remove();
+        }
+
+        function renderLeaderboard(top) {
+            if (!Array.isArray(top) || top.length === 0) {
+                lbList.innerHTML = '<div class="gg-empty">لسا ما في كشوفات...</div>';
+                return;
+            }
+            const medals = ["🥇", "🥈", "🥉", "4️⃣", "5️⃣"];
+            lbList.innerHTML = top.map((item, i) => {
+                const safe = (item.user || "مشاهد").replace(/[<>&]/g, "");
+                return `<div class="lb-row">
+                    <span class="lb-name">${medals[i] || "•"} ${safe}</span>
+                    <span class="lb-diamonds">💎 ${item.diamonds}</span>
+                </div>`;
+            }).join("");
+        }
+
+        function updateStatusUI() {
+            if (!currentUsername) {
+                statusPill.textContent = "⚠️ ما في حساب مربوط";
+                linkBtn.textContent = "🔗 ربط الحساب";
+                return;
+            }
+            if (currentState === "connected") {
+                statusPill.textContent = `🟢 متصل @${currentUsername}`;
+                linkBtn.textContent = `🔗 @${currentUsername} 🟢`;
+            } else if (currentState === "connecting") {
+                statusPill.textContent = `🟡 جاري الاتصال @${currentUsername}`;
+                linkBtn.textContent = `🔗 @${currentUsername} 🟡`;
+            } else {
+                statusPill.textContent = `🔴 غير متصل @${currentUsername}`;
+                linkBtn.textContent = `🔗 @${currentUsername} 🔴`;
+            }
+        }
+
+        function handleEvent(data) {
+            if (!data) return;
+            if (data.id) {
+                if (processedIds.has(data.id)) return;
+                processedIds.add(data.id);
+                if (data.id > lastEventId) lastEventId = data.id;
+            }
+
+            if (data.type === "gift") {
+                const tier = data.tier || "blue";
+                const user = data.user || "مشاهد";
+                const gift = data.gift || "هدية";
+                const category = data.category || "الكشف";
+                const fortune = data.fortune || "حظ سعيد!";
+
+                addAlert(`🃏 ${user} أرسل ${gift} وفتح ${category}!`);
+                flipCard(tier, user, category, fortune);
+                addHistory(user, category, fortune);
+                speakArabic(`${user} فتح ${category}. ${fortune}`);
+            } else if (data.type === "leaderboard") {
+                renderLeaderboard(data.top);
+            } else if (data.type === "status") {
+                currentUsername = data.username || currentUsername;
+                currentState = data.state || currentState;
+                updateStatusUI();
+            }
+        }
+
+        async function pollEvents() {
+            try {
+                const res = await fetch(`/api/poll?since=${lastEventId}`, { cache: "no-store" });
+                const data = await res.json();
+                currentUsername = data.username || currentUsername;
+                currentState = data.state || currentState;
+                updateStatusUI();
+                if (Array.isArray(data.top)) renderLeaderboard(data.top);
+                if (Array.isArray(data.events)) data.events.forEach(handleEvent);
+                if (typeof data.last_id === "number" && data.last_id > lastEventId) {
+                    lastEventId = data.last_id;
+                }
+            } catch (e) {}
+        }
+        setInterval(pollEvents, 700);
+        pollEvents();
+
+        function connectWS() {
+            try {
+                const protocol = window.location.protocol === "https:" ? "wss:" : "ws:";
+                const ws = new WebSocket(`${protocol}//${window.location.host}/ws`);
+                ws.onmessage = (e) => {
+                    try { handleEvent(JSON.parse(e.data)); } catch {}
+                };
+                ws.onclose = () => setTimeout(connectWS, 2000);
+                ws.onerror = () => ws.close();
+            } catch (e) {}
+        }
+        connectWS();
+
+        function openLinkModal() {
+            modalStatus.textContent = currentUsername ? `الحساب الحالي: @${currentUsername}` : "ما في حساب مربوط";
+            usernameInput.value = currentUsername || "";
+            linkModal.classList.add("open");
+        }
+        function closeLinkModal() { linkModal.classList.remove("open"); }
+
+        async function saveUsername() {
+            const val = (usernameInput.value || "").trim().replace(/^@+/, "");
+            if (!val) { modalStatus.textContent = "اكتب اسم اليوزر أول!"; return; }
+            modalStatus.textContent = "جاري الربط...";
+            try {
+                const res = await fetch(`/api/set-user?username=${encodeURIComponent(val)}`, { method: "POST" });
+                const data = await res.json();
+                if (data.ok) {
+                    currentUsername = data.username;
+                    currentState = data.state || "connecting";
+                    modalStatus.textContent = `تم الربط مع @${currentUsername} ✅`;
+                    updateStatusUI();
+                    setTimeout(closeLinkModal, 900);
+                } else {
+                    modalStatus.textContent = data.error || "فشل الربط";
+                }
+            } catch (e) { modalStatus.textContent = "خطأ بالسيرفر"; }
+        }
+
+        renderCards();
+        updateStatusUI();
+        if ("speechSynthesis" in window) window.speechSynthesis.getVoices();
+    </script>
+</body>
+</html>
