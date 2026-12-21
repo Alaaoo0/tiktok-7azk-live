@@ -898,6 +898,21 @@ async def test_reset():
     await broadcast({"type": "leaderboard", "top": []})
     return {"reset": True, "cleared_events": True}
 
+@app.get("/test/ai")
+async def test_ai():
+    if not GEN_API_KEY:
+        return {"ok": False, "reason": "GEN_API_KEY not set"}
+    try:
+        raw = await asyncio.wait_for(
+            asyncio.to_thread(call_gen_service, [
+                {"role": "system", "content": "رد بجملة واحدة فقط بالعربية."},
+                {"role": "user", "content": "قل: المفتاح شغال"},
+            ], 50),
+            timeout=10,
+        )
+        return {"ok": True, "reply": raw[:120], "model": GEN_ENGINE}
+    except Exception as e:
+        return {"ok": False, "error": str(e)[:200]}
 
 if __name__ == "__main__":
     import uvicorn
