@@ -10,194 +10,150 @@
         * { box-sizing: border-box; margin: 0; padding: 0; font-family: 'Cairo', sans-serif; user-select: none; -webkit-tap-highlight-color: transparent; }
         html, body {
             width: 100vw; height: 100dvh; overflow: hidden;
-            background: radial-gradient(circle at 50% 20%, #2b1640 0%, #12081c 55%, #06030a 100%);
-            color: #fff; position: relative;
+            background: #14081f; color: #fff; position: relative;
         }
         body.clean { cursor: none; }
 
-        .bg-stars {
-            position: fixed; inset: 0; z-index: 0; pointer-events: none;
-            background-image:
-                radial-gradient(2px 2px at 15% 20%, #fff, transparent),
-                radial-gradient(2px 2px at 80% 15%, #ffd86b, transparent),
-                radial-gradient(1.5px 1.5px at 35% 70%, #7df9ff, transparent),
-                radial-gradient(2px 2px at 70% 60%, #ff80ab, transparent),
-                radial-gradient(1.5px 1.5px at 90% 80%, #fff, transparent),
-                radial-gradient(2px 2px at 25% 85%, #ffd86b, transparent);
-            opacity: .75;
-        }
-
         .top-bar {
-            position: absolute; top: 12px; left: 50%; transform: translateX(-50%);
-            z-index: 25; text-align: center; width: 92vw;
+            position: absolute; top: 8px; left: 50%; transform: translateX(-50%);
+            z-index: 25; text-align: center; width: 94vw;
         }
         .game-title {
-            font-size: clamp(20px, 4.8vw, 38px); font-weight: 900;
-            background: linear-gradient(90deg, #ffd86b, #ff6b9d, #7df9ff);
-            -webkit-background-clip: text; background-clip: text; color: transparent;
-            filter: drop-shadow(0 4px 10px rgba(0,0,0,.7));
+            font-size: clamp(19px, 4.5vw, 34px); font-weight: 900; color: #ffd86b;
+            text-shadow: 0 3px 12px rgba(0,0,0,.8);
         }
         .game-sub {
-            font-size: clamp(11px, 2.2vw, 16px); opacity: .85; margin-top: 2px;
+            font-size: clamp(10px, 2vw, 14px); color: #e5d4ff; margin-top: 1px;
         }
 
+        /* شبكة البطاقات */
         .cards-grid {
-            position: absolute; top: 15%; left: 50%; transform: translateX(-50%);
-            width: 94vw; max-width: 980px;
-            display: grid; grid-template-columns: repeat(2, 1fr); gap: 14px;
+            position: absolute; top: 12%; left: 50%; transform: translateX(-50%);
+            width: 96vw; max-width: 1050px;
+            display: grid; grid-template-columns: repeat(4, 1fr); gap: 8px;
             z-index: 10;
         }
-        @media (min-width: 720px) {
-            .cards-grid { grid-template-columns: repeat(4, 1fr); }
+        @media (max-width: 700px) {
+            .cards-grid {
+                grid-template-columns: repeat(2, 1fr);
+                gap: 10px;
+                top: 11%;
+            }
         }
 
         .card-slot {
-            perspective: 1200px; cursor: pointer;
-            display: flex; flex-direction: column; align-items: center;
+            cursor: pointer; display: flex; flex-direction: column; align-items: center;
         }
 
-        .card-3d {
-            position: relative; width: 100%; height: clamp(230px, 36vh, 330px);
-            transform-style: preserve-3d;
-            transition: transform .65s cubic-bezier(.2,.9,.3,1.15);
-            border-radius: 18px;
-        }
-        .card-slot.flipped .card-3d { transform: rotateY(180deg); }
-
-        .card-face {
-            position: absolute; inset: 0; backface-visibility: hidden;
-            border-radius: 18px; padding: 10px;
+        .card-box {
+            position: relative; width: 100%; height: clamp(215px, 34vh, 310px);
+            border-radius: 16px; padding: 8px;
             display: flex; flex-direction: column; align-items: center; justify-content: space-between;
-            box-shadow: 0 14px 32px rgba(0,0,0,.65);
+            box-shadow: 0 10px 24px rgba(0,0,0,.6);
             border: 2px solid rgba(255,255,255,.25);
-            overflow: hidden;
+            transition: transform .2s ease;
+            overflow: hidden; text-align: center;
         }
+        .card-slot:active .card-box { transform: scale(.97); }
 
-        .card-back {
-            background:
-                radial-gradient(circle at 50% 35%, rgba(255,255,255,.18), transparent 55%),
-                linear-gradient(160deg, #3a1c5c, #1a0b2e 70%);
-            border-color: rgba(255,215,107,.55);
-        }
-        .card-back .pattern {
-            position: absolute; inset: 8px; border-radius: 12px;
-            border: 1px dashed rgba(255,215,107,.45);
-            pointer-events: none;
-        }
+        .tier-blue .card-box { background: linear-gradient(160deg, #123f75, #071a34); border-color: #59b7ff; }
+        .tier-purple .card-box { background: linear-gradient(160deg, #4c1c75, #1b082b); border-color: #d07bff; }
+        .tier-gold .card-box { background: linear-gradient(160deg, #755008, #291700); border-color: #ffd86b; }
+        .tier-legend .card-box { background: linear-gradient(160deg, #7d0b3d, #260210); border-color: #ff4d8d; }
+
+        .tier-blue .card-tier-badge { color: #9fd8ff; }
+        .tier-purple .card-tier-badge { color: #e4a9ff; }
+        .tier-gold .card-tier-badge { color: #ffe28a; }
+        .tier-legend .card-tier-badge { color: #ff9ec4; }
+
         .card-tier-badge {
-            z-index: 2; padding: 3px 12px; border-radius: 20px;
-            font-size: clamp(11px, 2vw, 14px); font-weight: 900;
-            background: rgba(0,0,0,.55); border: 1px solid rgba(255,255,255,.3);
+            padding: 3px 10px; border-radius: 16px;
+            font-size: clamp(10px, 1.8vw, 13px); font-weight: 900;
+            background: rgba(0,0,0,.55); border: 1px solid rgba(255,255,255,.28);
         }
-        .card-icon {
-            z-index: 2; font-size: clamp(48px, 11vw, 84px);
-            filter: drop-shadow(0 6px 14px rgba(0,0,0,.7));
-        }
+        .card-icon { font-size: clamp(48px, 11vw, 80px); line-height: 1; }
         .card-price {
-            z-index: 2; font-size: clamp(13px, 2.4vw, 18px); font-weight: 900;
-            color: #ffe28a; background: rgba(0,0,0,.6);
-            padding: 3px 14px; border-radius: 16px;
+            font-size: clamp(12px, 2.2vw, 16px); font-weight: 900;
+            color: #ffe28a; background: rgba(0,0,0,.62);
+            padding: 3px 12px; border-radius: 14px;
             border: 1px solid rgba(255,215,107,.5);
         }
 
-        .tier-blue .card-back { background: linear-gradient(160deg, #103a6b, #081b36 75%); border-color: #59b7ff; }
-        .tier-blue .card-tier-badge { color: #9fd8ff; }
-        .tier-purple .card-back { background: linear-gradient(160deg, #4b1c71, #1e092e 75%); border-color: #d07bff; }
-        .tier-purple .card-tier-badge { color: #e4a9ff; }
-        .tier-gold .card-back { background: linear-gradient(160deg, #6e4a08, #2a1800 75%); border-color: #ffd86b; }
-        .tier-gold .card-tier-badge { color: #ffe28a; }
-        .tier-legend .card-back { background: linear-gradient(160deg, #7a0b3b, #260210 75%); border-color: #ff4d8d; }
-        .tier-legend .card-tier-badge { color: #ff9ec4; }
-
+        /* الوجه الأمامي للكشف (يظهر بعد الضغط) */
         .card-front {
-            background: linear-gradient(170deg, #fdf6e3, #f3e3c3);
-            color: #24120c; transform: rotateY(180deg);
-            border-color: #ffd86b;
-            justify-content: flex-start; gap: 5px;
-            text-align: center; padding: 9px 8px;
+            position: absolute; inset: 0; border-radius: 16px; padding: 9px 8px;
+            background: #fdf6e3; color: #24120c;
+            display: none; flex-direction: column; align-items: center; justify-content: flex-start; gap: 5px;
+            text-align: center; z-index: 5;
+            border: 2px solid #ffd86b;
         }
+        .card-slot.revealed .card-front { display: flex; }
+        .card-slot.revealed .card-back-content { visibility: hidden; }
+
         .front-category {
-            font-size: clamp(10px, 1.9vw, 13px); font-weight: 900;
+            font-size: clamp(10px, 1.8vw, 13px); font-weight: 900;
             background: #2b1640; color: #ffd86b;
             padding: 2px 10px; border-radius: 14px;
         }
         .front-owner {
-            font-size: clamp(10px, 1.9vw, 13px); font-weight: 900; color: #7a1c4d;
-            white-space: nowrap; overflow: hidden; text-overflow: ellipsis; max-width: 95%;
+            font-size: clamp(10px, 1.8vw, 13px); font-weight: 900; color: #7a1c4d;
+            white-space: nowrap; overflow: hidden; text-overflow: ellipsis; max-width: 96%;
         }
         .front-fortune {
-            font-size: clamp(10px, 1.85vw, 13.5px); font-weight: 800; line-height: 1.36;
-            color: #2a1710; padding: 2px 3px; overflow: hidden;
-            max-height: 64%; width: 100%;
+            font-size: clamp(10px, 1.75vw, 13px); font-weight: 800; line-height: 1.38;
+            color: #2a1710; padding: 2px 3px; overflow-y: auto; width: 100%; flex: 1;
         }
 
         .card-label {
-            margin-top: 6px; font-size: clamp(10px, 1.8vw, 13px); font-weight: 900;
-            color: #fff; text-shadow: 0 2px 6px #000; text-align: center;
+            margin-top: 5px; font-size: clamp(9px, 1.7vw, 12px); font-weight: 900;
+            color: #fff; text-shadow: 0 2px 5px #000; text-align: center;
         }
 
+        /* أقوى الكشافين - مكان مخصص ما يغطي العنوان */
         .leaderboard-box {
-            position: absolute; top: 12px; right: 10px; z-index: 24; width: 36%; max-width: 230px;
-            background: rgba(20,10,30,.82); backdrop-filter: blur(8px);
-            border-radius: 16px; padding: 7px 10px;
+            position: absolute; bottom: 11%; right: 8px; z-index: 24; width: 34%; max-width: 220px;
+            background: #1a0d29; border-radius: 14px; padding: 6px 9px;
             border: 1px solid rgba(255,215,107,.45);
-            box-shadow: 0 10px 25px rgba(0,0,0,.5);
+            box-shadow: 0 8px 20px rgba(0,0,0,.5);
         }
         .lb-title {
-            font-size: clamp(10px, 1.8vw, 13px); font-weight: 900; color: #ffd86b;
-            display: flex; justify-content: space-between; margin-bottom: 4px;
-            border-bottom: 1px solid rgba(255,215,107,.2); padding-bottom: 3px;
+            font-size: clamp(10px, 1.7vw, 12px); font-weight: 900; color: #ffd86b;
+            display: flex; justify-content: space-between; margin-bottom: 3px;
+            border-bottom: 1px solid rgba(255,215,107,.2); padding-bottom: 2px;
         }
         .lb-row {
             display: flex; justify-content: space-between; gap: 4px; padding: 2px 0;
-            font-size: clamp(9px, 1.6vw, 12px); font-weight: 700;
+            font-size: clamp(9px, 1.5vw, 11px); font-weight: 700;
             border-bottom: 1px dashed rgba(255,255,255,.08);
         }
         .lb-row:last-child { border-bottom: none; }
         .lb-name { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; max-width: 11vw; }
         .lb-diamonds { color: #7df9ff; font-weight: 900; }
-        .gg-empty { font-size: 11px; opacity: .65; text-align: center; padding: 4px 0; }
+        .gg-empty { font-size: 10px; opacity: .65; text-align: center; padding: 3px 0; }
 
-        .alerts-container {
-            position: absolute; bottom: 20%; right: 10px; width: 58%; z-index: 26;
-            display: flex; flex-direction: column-reverse; align-items: flex-end; gap: 6px;
-            pointer-events: none;
-        }
-        .alert {
-            background: linear-gradient(90deg, rgba(255,45,110,.95), rgba(45,15,65,.95));
-            color: #fff; padding: 7px 14px; border-radius: 22px;
-            font-size: clamp(11px, 2vw, 16px); font-weight: 900;
-            border: 2px solid #ffd86b; animation: fadeInOut 5.5s forwards;
-        }
-        @keyframes fadeInOut {
-            0% { opacity: 0; transform: translateY(12px); }
-            10% { opacity: 1; transform: translateY(0); }
-            80% { opacity: 1; transform: translateY(0); }
-            100% { opacity: 0; transform: translateY(12px); }
+        /* شريط الحالة */
+        .status-pill {
+            position: absolute; top: 8px; left: 8px; z-index: 27;
+            padding: 4px 9px; border-radius: 14px;
+            background: #12081c; font-size: clamp(9px, 1.5vw, 11px);
+            font-weight: 800; border: 1px solid rgba(255,255,255,.22);
+            max-width: 34%; white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
         }
 
+        /* آخر الكشوفات */
         .history-box {
-            position: absolute; bottom: 10%; left: 10px; z-index: 24;
-            width: 48%; max-width: 340px;
-            background: rgba(18,10,26,.78); backdrop-filter: blur(6px);
-            border-radius: 14px; padding: 6px 10px;
+            position: absolute; bottom: 10%; left: 8px; z-index: 24;
+            width: 45%; max-width: 320px;
+            background: #1a0d29; border-radius: 14px; padding: 6px 9px;
             border: 1px solid rgba(255,255,255,.16);
-            font-size: clamp(9px, 1.6vw, 12px);
+            font-size: clamp(9px, 1.5vw, 11px);
         }
-        .history-title { font-weight: 900; color: #ffb3c9; margin-bottom: 3px; }
+        .history-title { font-weight: 900; color: #ffb3c9; margin-bottom: 2px; }
         .history-item {
             white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
             padding: 2px 0; opacity: .92; border-bottom: 1px dashed rgba(255,255,255,.07);
         }
         .history-item:last-child { border-bottom: none; }
-
-        .status-pill {
-            position: absolute; top: 96px; right: 10px; z-index: 27;
-            padding: 3px 9px; border-radius: 14px;
-            background: rgba(0,0,0,.78); font-size: clamp(9px, 1.5vw, 11px);
-            font-weight: 800; border: 1px solid rgba(255,255,255,.22);
-            max-width: 36%; white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
-        }
 
         .quick-bar {
             position: absolute; bottom: 2%; left: 8px; z-index: 30;
@@ -205,21 +161,20 @@
         }
         .quick-bar.hidden { opacity: 0; pointer-events: none; }
         .mini-btn {
-            background: rgba(0,0,0,.78); color: #fff; border: 1px solid rgba(255,255,255,.28);
-            border-radius: 20px; padding: 6px 10px; font-size: clamp(10px, 1.7vw, 13px);
+            background: #12081c; color: #fff; border: 1px solid rgba(255,255,255,.28);
+            border-radius: 18px; padding: 6px 10px; font-size: clamp(10px, 1.6vw, 13px);
             font-weight: 900; cursor: pointer;
         }
         .mini-btn.off { opacity: .55; }
 
         .modal-backdrop {
-            position: fixed; inset: 0; z-index: 50; background: rgba(0,0,0,.75);
-            backdrop-filter: blur(5px); display: none; align-items: center; justify-content: center; padding: 18px;
+            position: fixed; inset: 0; z-index: 50; background: rgba(0,0,0,.8);
+            display: none; align-items: center; justify-content: center; padding: 18px;
         }
         .modal-backdrop.open { display: flex; }
         .modal-card {
-            width: 100%; max-width: 360px; background: linear-gradient(160deg, #2b1620, #140a10);
-            border: 2px solid #ffd86b; border-radius: 22px; padding: 16px; text-align: center;
-            box-shadow: 0 18px 45px rgba(0,0,0,.75);
+            width: 100%; max-width: 360px; background: #22112e;
+            border: 2px solid #ffd86b; border-radius: 20px; padding: 16px; text-align: center;
         }
         .modal-title { font-size: 18px; font-weight: 900; color: #ffd86b; margin-bottom: 8px; }
         .modal-hint { font-size: 12px; opacity: .82; margin-bottom: 10px; line-height: 1.5; }
@@ -231,34 +186,30 @@
         .modal-status { font-size: 12px; font-weight: 700; margin-bottom: 10px; min-height: 18px; color: #7df9ff; }
         .modal-actions { display: flex; gap: 8px; }
         .modal-btn { flex: 1; padding: 10px; border-radius: 14px; border: none; font-weight: 900; font-size: 14px; cursor: pointer; }
-        .modal-btn.save { background: linear-gradient(90deg, #ff2a55, #ff6b00); color: #fff; }
+        .modal-btn.save { background: #ff2a55; color: #fff; }
         .modal-btn.cancel { background: rgba(255,255,255,.12); color: #fff; }
     </style>
 </head>
 <body>
 
-    <div class="bg-stars"></div>
-
     <div class="top-bar">
         <div class="game-title">🃏 كشف البطاقات — نصيبك وحظك LIVE</div>
-        <div class="game-sub">ابعت الهدية المطابقة واكشف بطاقة مخصصة إلك فوراً!</div>
+        <div class="game-sub">اضغط على أي بطاقة للتجربة، أو ابعت الهدية المطابقة لها!</div>
     </div>
 
     <div class="cards-grid" id="cardsGrid"></div>
+
+    <div id="statusPill" class="status-pill">جاري التحميل...</div>
 
     <div class="leaderboard-box">
         <div class="lb-title"><span>🏆 أقوى الكشّافين</span><span>💎</span></div>
         <div id="lbList"><div class="gg-empty">لسا ما في كشوفات...</div></div>
     </div>
 
-    <div id="statusPill" class="status-pill">جاري التحميل...</div>
-
     <div class="history-box">
         <div class="history-title">📜 آخر الكشوفات</div>
-        <div id="historyList"><div class="gg-empty">استنى أول هدية...</div></div>
+        <div id="historyList"><div class="gg-empty">استنى أول بطاقة...</div></div>
     </div>
-
-    <div class="alerts-container" id="alerts"></div>
 
     <div class="quick-bar" id="quickBar">
         <button class="mini-btn" id="audioBtn" onclick="unlockAudio()">🔊 الصوت</button>
@@ -282,7 +233,6 @@
 
     <script>
         const cardsGrid = document.getElementById("cardsGrid");
-        const alerts = document.getElementById("alerts");
         const lbList = document.getElementById("lbList");
         const historyList = document.getElementById("historyList");
         const statusPill = document.getElementById("statusPill");
@@ -298,53 +248,35 @@
         let genReady = false;
         let lastEventId = 0;
         const processedIds = new Set();
-        const flipTimers = {};
+        const revealTimers = {};
 
         const CARDS = [
-            {
-                tier: "blue",
-                label: "بطاقة الحظ اليومي",
-                icon: "🔮",
-                price: "1 - 5 💎",
-                hint: "وردة / تيك توك / آيس كريم"
-            },
-            {
-                tier: "purple",
-                label: "بطاقة الصحة والطاقة",
-                icon: "🌿",
-                price: "10 - 15 💎",
-                hint: "موزة / فلفل / هدايا وسط"
-            },
-            {
-                tier: "gold",
-                label: "بطاقة النصيب والمستقبل",
-                icon: "👑",
-                price: "20 - 50 💎",
-                hint: "دونات / تاج / قلوب"
-            },
-            {
-                tier: "legend",
-                label: "بطاقة الكشف الأسطوري",
-                icon: "🌟",
-                price: "500+ 💎",
-                hint: "جالاكسي / أسد / سيارة"
-            }
+            { tier: "blue", label: "بطاقة الحظ اليومي", icon: "🔮", price: "1 - 5 💎", hint: "وردة / تيك توك / آيس كريم" },
+            { tier: "purple", label: "بطاقة الصحة والطاقة", icon: "🌿", price: "10 - 15 💎", hint: "موزة / فلفل / هدايا وسط" },
+            { tier: "gold", label: "بطاقة النصيب والمستقبل", icon: "👑", price: "20 - 50 💎", hint: "دونات / تاج / قلوب" },
+            { tier: "legend", label: "بطاقة الكشف الأسطوري", icon: "🌟", price: "500+ 💎", hint: "جالاكسي / أسد / سيارة" }
         ];
+
+        const LOCAL_SAMPLE = {
+            blue: ["الحظ اليومي", "حظك اليوم أخضر والخير جاي بالطريق. ابتسم وتفاءل بالخير! 🔢 17 | 🎨 الأخضر | ⚡ 88%"],
+            purple: ["الصحة والطاقة", "طاقتك ممتازة بس خفف القهوة والتوتر. اشرب ماء وارتاح شوي! 🔢 24 | 🎨 الأزرق | ⚡ 91%"],
+            gold: ["النصيب والمستقبل", "نصيبك قريب وشخص صادق بيدخل حياتك. لا تستعجل وثق بالوقت! 🔢 63 | 🎨 الذهبي | ⚡ 94%"],
+            legend: ["الكشف الأسطوري", "نجم اللايف! حظك استثنائي ورزقك واسع. استمر ولا توقف! 🔢 88 | 🎨 البنفسجي | ⚡ 99%"]
+        };
 
         function renderCards() {
             cardsGrid.innerHTML = CARDS.map(card => `
                 <div class="card-slot tier-${card.tier}" id="slot-${card.tier}" onclick="previewTier('${card.tier}')">
-                    <div class="card-3d">
-                        <div class="card-face card-back">
-                            <div class="pattern"></div>
+                    <div class="card-box">
+                        <div class="card-back-content" style="display:flex;flex-direction:column;align-items:center;justify-content:space-between;width:100%;height:100%;">
                             <span class="card-tier-badge">${card.label}</span>
                             <span class="card-icon">${card.icon}</span>
                             <span class="card-price">${card.price}</span>
                         </div>
-                        <div class="card-face card-front">
+                        <div class="card-front">
                             <span class="front-category" id="cat-${card.tier}">الكشف</span>
                             <span class="front-owner" id="owner-${card.tier}">-</span>
-                            <div class="front-fortune" id="fort-${card.tier}">اضغط لتجربة البطاقة</div>
+                            <div class="front-fortune" id="fort-${card.tier}"></div>
                         </div>
                     </div>
                     <div class="card-label">${card.hint}</div>
@@ -352,41 +284,26 @@
             `).join("");
         }
 
-        function showOpening(tier, user, category) {
+        function revealCard(tier, user, category, fortune, duration = 8000) {
             const slot = document.getElementById(`slot-${tier}`);
             if (!slot) return;
-
-            document.getElementById(`cat-${tier}`).textContent = category || "جاري الكشف...";
-            document.getElementById(`owner-${tier}`).textContent = user || "مشاهد";
-            document.getElementById(`fort-${tier}`).textContent = "جاري سحب الكشف الخاص بك...";
-
-            slot.classList.add("flipped");
-
-            clearTimeout(flipTimers[tier]);
-            flipTimers[tier] = setTimeout(() => {
-                slot.classList.remove("flipped");
-            }, 9000);
-        }
-
-        function flipCard(tier, user, category, fortune, duration = 8500) {
-            const slot = document.getElementById(`slot-${tier}`);
-            if (!slot) return;
-
             document.getElementById(`cat-${tier}`).textContent = category || "الكشف";
             document.getElementById(`owner-${tier}`).textContent = user || "مشاهد";
             document.getElementById(`fort-${tier}`).textContent = fortune || "حظ سعيد!";
-
-            slot.classList.add("flipped");
-
-            clearTimeout(flipTimers[tier]);
-            flipTimers[tier] = setTimeout(() => {
-                slot.classList.remove("flipped");
+            slot.classList.add("revealed");
+            clearTimeout(revealTimers[tier]);
+            revealTimers[tier] = setTimeout(() => {
+                slot.classList.remove("revealed");
             }, duration);
         }
 
+        // الضغط على البطاقة يفتحها فوراً بمحتوى محلي (حتى لو النت بطيء) ثم يتحدث من السيرفر
         function previewTier(tier) {
             unlockAudio();
-            showOpening(tier, "ضيف_اللايف", "جاري الكشف...");
+            const sample = LOCAL_SAMPLE[tier] || LOCAL_SAMPLE.blue;
+            revealCard(tier, "ضيف_اللايف", sample[0], sample[1], 6500);
+            speakArabic(sample[1]);
+            addHistory("ضيف_اللايف", sample[0], sample[1]);
             fetch(`/test/card/${tier}?user=${encodeURIComponent("ضيف_اللايف")}&handle=guest`).catch(() => {});
         }
 
@@ -425,26 +342,16 @@
             if (!speechEnabled || !("speechSynthesis" in window)) return;
             try {
                 window.speechSynthesis.cancel();
-                const shortText = text.length > 150 ? text.slice(0, 150) : text;
+                const shortText = text.length > 130 ? text.slice(0, 130) : text;
                 const u = new SpeechSynthesisUtterance(shortText);
                 u.lang = "ar-SA";
                 u.rate = 1.0;
                 u.pitch = 1.12;
-                u.volume = 1;
                 const voices = window.speechSynthesis.getVoices() || [];
                 const ar = voices.find(v => v.lang && v.lang.toLowerCase().startsWith("ar"));
                 if (ar) u.voice = ar;
                 window.speechSynthesis.speak(u);
             } catch (e) {}
-        }
-
-        function addAlert(text) {
-            const div = document.createElement("div");
-            div.className = "alert";
-            div.textContent = text;
-            alerts.appendChild(div);
-            while (alerts.children.length > 3) alerts.firstElementChild.remove();
-            setTimeout(() => { if (div.parentNode) div.remove(); }, 6000);
         }
 
         function addHistory(user, category, fortune) {
@@ -497,24 +404,23 @@
                 if (data.id > lastEventId) lastEventId = data.id;
             }
 
-            if (data.type === "opening") {
-                showOpening(data.tier || "blue", data.user || "مشاهد", "جاري الكشف...");
-            } else if (data.type === "gift") {
+            if (data.type === "gift") {
                 const tier = data.tier || "blue";
                 const user = data.user || "مشاهد";
                 const category = data.category || "الكشف";
                 const fortune = data.fortune || "حظ سعيد!";
 
-                addAlert(`🃏 ${user} فتح ${category}!`);
-                flipCard(tier, user, category, fortune, 8500);
-                addHistory(user, category, fortune);
-                speakArabic(`${user}. ${fortune}`);
+                revealCard(tier, user, category, fortune, 8500);
+                if (!data.upgrade) {
+                    addHistory(user, category, fortune);
+                    speakArabic(`${user}. ${fortune}`);
+                }
             } else if (data.type === "leaderboard") {
                 renderLeaderboard(data.top);
             } else if (data.type === "status") {
                 currentUsername = data.username || currentUsername;
                 currentState = data.state || currentState;
-                genReady = !!data.gen_ready;
+                if (typeof data.gen_ready === "boolean") genReady = data.gen_ready;
                 updateStatusUI();
             }
         }
