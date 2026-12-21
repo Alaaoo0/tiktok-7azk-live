@@ -537,4 +537,42 @@
             modalStatus.textContent = currentUsername ? `الحساب الحالي: @${currentUsername}` : "ما في حساب مربوط";
             usernameInput.value = currentUsername || "";
             linkModal.classList.add("open");
-            setTimeout(() => {
+            setTimeout(() => { try { usernameInput.focus(); } catch (e) {} }, 100);
+        }
+        function closeLinkModal() { linkModal.classList.remove("open"); }
+
+        async function saveUsername() {
+            let val = (usernameInput.value || "").trim();
+            if (val.includes("tiktok.com/")) val = val.split("@").pop().split("/")[0].split("?")[0];
+            val = val.replace(/^@+/, "").trim();
+            if (!val) { modalStatus.textContent = "اكتب اسم اليوزر أول!"; return; }
+            modalStatus.textContent = "جاري الربط...";
+            try {
+                let data = null;
+                try {
+                    const res = await fetch(`/api/set-user?username=${encodeURIComponent(val)}`, { method: "POST", cache: "no-store" });
+                    if (res.ok) data = await res.json();
+                } catch (e1) {}
+                if (!data || !data.ok) {
+                    const res2 = await fetch(`/api/set-user/${encodeURIComponent(val)}?_=${Date.now()}`, { cache: "no-store" });
+                    data = await res2.json();
+                }
+                if (data && data.ok) {
+                    currentUsername = data.username;
+                    currentState = data.state || "connecting";
+                    modalStatus.textContent = `تم الربط مع @${currentUsername} ✅`;
+                    updateStatusUI();
+                    showToast(`🔗 تم ربط الحساب: @${currentUsername}`, 3500);
+                    setTimeout(closeLinkModal, 900);
+                } else {
+                    modalStatus.textContent = (data && data.error) || "فشل الربط";
+                }
+            } catch (e) { modalStatus.textContent = "خطأ بالسيرفر، جرب مرة ثانية"; }
+        }
+
+        renderCards();
+        updateStatusUI();
+        if ("speechSynthesis" in window) window.speechSynthesis.getVoices();
+    </script>
+</body>
+</html>
