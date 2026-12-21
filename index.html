@@ -104,8 +104,8 @@
 
         .reveal-wrap {
             position: relative;
-            width: 94vw; max-width: 520px;
-            height: 78dvh; max-height: 730px;
+            width: 96vw; max-width: 560px;
+            height: 82dvh; max-height: 780px;
             border-radius: 24px;
             padding: 16px 16px 14px;
             display: flex; flex-direction: column; align-items: center;
@@ -177,8 +177,8 @@
         }
         .reveal-fortune-text {
             font-family: 'Amiri', 'Cairo', serif;
-            font-size: clamp(20px, 3.8vw, 27px);
-            font-weight: 700; line-height: 1.72;
+            font-size: clamp(22px, 4vw, 30px);
+            font-weight: 700; line-height: 1.7;
             text-align: center; color: #24120b;
             white-space: pre-wrap;
         }
@@ -193,7 +193,7 @@
             text-align: right;
         }
         .timer-bar-bg {
-            width: 120px; height: 7px; background: rgba(255,255,255,.16);
+            width: 140px; height: 7px; background: rgba(255,255,255,.16);
             border-radius: 6px; overflow: hidden; flex-shrink: 0;
         }
         .timer-bar-fill {
@@ -383,7 +383,7 @@
         const revealQueue = [];
         let currentReveal = null;
         let revealActive = false;
-        const REVEAL_DURATION = 10000; // 10 ثواني
+        const REVEAL_DURATION = 13000; // 13 ثانية
         let timerInterval = null;
         let currentRevealStart = 0;
 
@@ -401,12 +401,26 @@
             legend: "الكشف الملكي الشامل"
         };
 
-        const LOCAL_SAMPLE = {
-            blue: "في مجلسك يا ضيفنا، تُقرأ الأوراق بهدوء: طاقة اليوم تحمل انفراجة هادئة في مسارك. ثبّت قراراً واحداً مؤجلاً دون تردد. والنتيجة بيدك، فاختر خطوتك بهدوء.",
-            purple: "خذ نفساً عميقاً، حضورك أقوى من أيام مضت، لكن جسدك يطلب إبطاءً ذكياً لا توقفاً كاملاً. ارفع وتيرة العناية بنفسك اليوم. تذكّر أن الهدوء قوة لا ضعف.",
-            gold: "على بساط الكشف، بوابة قريبة تُفتح لاختيار كنت تنتظره منذ زمن. خطط بهدوء ولا تستعجل الحصاد. الطريق يظهر لمن يسير بثبات.",
-            legend: "خطوتك القادمة ليست عادية: خريطة أيامك القادمة تحمل تحولاً هيكلياً في مستوى أو مكانة. حافظ على اتزانك اليوم. كل خطوة صادقة اليوم تشبه بذرة لغدٍ أجمل."
+        // احتياطي فقط إذا فشل الاتصال بالسيرفر
+        const FALLBACK_BANK = {
+            blue: [
+                "بين السطور يا ضيفنا، باب صغير ينفتح من جهة لم تكن تحسب لها حساباً. ثبّت قراراً واحداً اليوم.",
+                "نبرة صادقة تصل إليك تحمل مفتاحاً لفهم موقف كان غامضاً. استمع أكثر مما تتحدث."
+            ],
+            purple: [
+                "نبضك هادئ ومتزن، لكن جسدك يطلب إبطاءً ذكياً لا توقفاً كاملاً. امنح نفسك راحة عميقة.",
+                "طاقتك مرتفعة وتحتاج توجيهاً في هدف واحد واضح. قلل الضجيج الذهني قبل النوم."
+            ],
+            gold: [
+                "في مسارك فرصة تنتظر إشارة منك، والمبادرة الهادئة أفضل من الانتظار الطويل. خطط بهدوء.",
+                "استقرار قادم يبدأ بترتيب صغير في أوراقك. لا تترك فرصة مؤجلة تفوتك."
+            ],
+            legend: [
+                "أبواب كبيرة تتحرك بهدوء في الخلفية، وستظهر نتائجها في توقيت مفاجئ. حافظ على اتزانك.",
+                "مرحلة جديدة تبدأ من حيث ظننت أن الأمور توقفت. لا تشرح خطواتك للجميع واكتفِ بالنتائج."
+            ]
         };
+        let fallbackCounter = 0;
 
         function renderCards() {
             cardsGrid.innerHTML = CARDS.map(card => `
@@ -423,18 +437,16 @@
 
         function enqueueReveal(item) {
             if (item.upgrade) {
-                // إذا التحسين تابع للبطاقة المعروضة حالياً
-                if (currentReveal && (currentReveal.base_id === item.base_id || currentReveal.user === item.user)) {
+                if (currentReveal && currentReveal.base_id === item.base_id) {
                     currentReveal.fortune = item.fortune;
                     if (item.category) currentReveal.category = item.category;
                     revealFortuneText.textContent = item.fortune;
                     if (item.category) revealTierTitle.textContent = item.category;
                     if (item.style) styleBadge.textContent = `الأسلوب: ${item.style}`;
-                    if (Date.now() - currentRevealStart < 6000) speakArabic(item.fortune);
+                    if (Date.now() - currentRevealStart < 7000) speakArabic(item.fortune);
                     return;
                 }
-                // إذا التحسين تابع لبطاقة بالانتظار، نحدّثها داخل الطابور
-                const queued = revealQueue.find(q => q.base_id === item.base_id || q.user === item.user);
+                const queued = revealQueue.find(q => q.base_id === item.base_id);
                 if (queued) {
                     queued.fortune = item.fortune;
                     if (item.category) queued.category = item.category;
@@ -512,20 +524,41 @@
             }, REVEAL_DURATION);
         }
 
+        // كل ضغطة تطلب كشف جديد فعلي من السيرفر (بدون نص ثابت قديم)
         function previewTier(tier) {
             unlockAudio();
-            const sampleText = LOCAL_SAMPLE[tier] || LOCAL_SAMPLE.blue;
-            enqueueReveal({
-                user: "ضيف_اللايف",
-                handle: "guest",
-                gift: `بطاقة ${TIER_TITLES[tier] || tier}`,
-                tier: tier,
-                category: TIER_TITLES[tier] || "الكشف",
-                fortune: sampleText,
-                style: "تجربة"
-            });
-            addHistory("ضيف_اللايف", TIER_TITLES[tier] || "الكشف");
-            fetch(`/test/card/${tier}?user=${encodeURIComponent("ضيف_اللايف")}&handle=guest`).catch(() => {});
+            const url = `/test/card/${tier}?user=${encodeURIComponent("ضيف_اللايف")}&handle=guest&_=${Date.now()}`;
+            fetch(url, { cache: "no-store" })
+                .then(r => r.json())
+                .then(data => {
+                    if (data && data.fortune) {
+                        handleEvent({
+                            type: "gift",
+                            id: data.id,
+                            user: "ضيف_اللايف",
+                            handle: "guest",
+                            gift: `بطاقة ${TIER_TITLES[tier] || tier}`,
+                            tier: tier,
+                            category: data.category || TIER_TITLES[tier],
+                            fortune: data.fortune,
+                            style: data.style || "تجربة"
+                        });
+                    }
+                })
+                .catch(() => {
+                    const arr = FALLBACK_BANK[tier] || FALLBACK_BANK.blue;
+                    const text = arr[fallbackCounter++ % arr.length];
+                    enqueueReveal({
+                        user: "ضيف_اللايف",
+                        handle: "guest",
+                        gift: `بطاقة ${TIER_TITLES[tier] || tier}`,
+                        tier: tier,
+                        category: TIER_TITLES[tier] || "الكشف",
+                        fortune: text,
+                        style: "وضع محلي"
+                    });
+                    addHistory("ضيف_اللايف", TIER_TITLES[tier] || "الكشف");
+                });
         }
 
         function unlockAudio() {
