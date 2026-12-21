@@ -33,7 +33,7 @@ if os.path.isfile("tiktok_username.txt"):
 GEN_API_KEY = os.getenv("GEN_API_KEY", "").strip()
 GEN_URL = os.getenv("GEN_URL", "https://api.groq.com/openai/v1/chat/completions").strip()
 GEN_ENGINE = os.getenv("GEN_ENGINE", "llama-3.1-8b-instant").strip()
-GEN_TIMEOUT = 6.0
+GEN_TIMEOUT = 7.0
 
 GIFT_TIERS = {
     "rose": "blue", "tiktok": "blue", "finger heart": "blue", "ice cream": "blue",
@@ -98,7 +98,6 @@ ARABIC_MONTHS = {
     "ديسمبر": 12, "كانون الأول": 12, "كانون الاول": 12, "december": 12,
 }
 
-# ===== كشوفات الأبراج (كما هي) =====
 ZODIAC_FORTUNES = {
     "blue": {
         "الحمل": ["نار الحمل تشتعل اليوم بطاقة تجذب الفرص، وخطوة جسورة واحدة تفتح باباً كان يبدو مغلقاً.", "رسالة أو فرصة قريبة تنتظر قراراً واثقاً منك، فلا تتردد."],
@@ -229,10 +228,6 @@ FORTUNE_BANK = {
             "نبرة صادقة تصل إليك اليوم تحمل مفتاحاً لفهم موقف كان غامضاً.",
             "مساحة الصفاء التي تمنحها لنفسك اليوم ستظهر نتيجتها في حديث أو خطوة قريبة.",
             "الظروف الصغيرة اليوم تصطف لصالحك؛ لا تضيّع توقيت فكرة خطرت في بالك الصباح.",
-            "باب رزق صغير أو تعارف مفاجئ يفتح لك طريقاً خفيفاً لم تكن تخطط له.",
-            "خطوة إيجابية اتخذتها مؤخراً بدأت تعطي ثمارها على شكل راحة بال.",
-            "يوم تكشف فيه الأقنعة عن نوايا صادقة تجاهك، فاقترب ممن يريحك.",
-            "فرصة بسيطة لكنها ذكية تنتظر إشارة منك قبل أن تفلت من يدك.",
         ],
         "details": [
             "احتمال رسالة أو اتصال مفاجئ مرتفع اليوم.",
@@ -241,8 +236,6 @@ FORTUNE_BANK = {
             "حديث قصير مع شخص قريب يفتح لك باباً.",
             "التفاصيل البسيطة تحمل لك إشارة مهمة.",
             "لحظة صمت قصيرة تعيد ترتيب أفكارك.",
-            "مبادرة لطيفة منك تجيب نتيجة أسرع من التوقع.",
-            "خطوة صغيرة اليوم أفضل من انتظار الظروف المثالية.",
         ],
         "advices": [
             "ثبّت قراراً واحداً مؤجلاً دون تردد.",
@@ -251,8 +244,6 @@ FORTUNE_BANK = {
             "استمع أكثر مما تتحدث، فالجواب قادم قريباً.",
             "أنجز المهمة الأهم أولاً قبل البقية.",
             "لا تهمل رسالة أو اتصالاً مؤجلاً اليوم.",
-            "اختر كلمة طيبة في موقف متوتر، ستحصد أثراً كبيراً.",
-            "امشِ قليلاً في الهواء الطلق لتتضح الرؤية.",
         ],
     },
     "purple": {
@@ -268,12 +259,6 @@ FORTUNE_BANK = {
             "عقلك صافٍ لكنه يحتاج مسافة قصيرة من الشاشات والضجيج.",
             "طاقتك المهدورة في التفكير الزائد يمكن تحويلها إلى خطوة عملية واحدة.",
             "حضورك الهادئ يمنح من حولك طمأنينة، فلا تبخل به على نفسك أولاً.",
-            "نغمة اليوم تدعوك لتخفيف الإيقاع واستعادة تنفسك العميق.",
-            "جسدك يتجاوب مع الهدوء؛ قلل الضغط قدر الإمكان وستشعر بتحسن سريع.",
-            "إشارة من داخلك أنك بحاجة لليل هادئ ونهار متوازن.",
-            "طاقتك الإيجابية ترتفع حين تبتعد عن المقارنات والضجيج.",
-            "تنفس عميق لخمس دقائق اليوم يعيد لك صفاءً لافتاً.",
-            "توازنك بين الشغل والراحة اليوم هو سر مزاجك الحلو.",
         ],
         "details": [
             "أفضل وقت للراحة والاسترخاء مساء اليوم.",
@@ -282,8 +267,6 @@ FORTUNE_BANK = {
             "تمدد وامشِ قليلاً لتجديد الدورة الدموية.",
             "خصّص عشر دقائق صمت بلا هاتف.",
             "اشرب ماءً أكثر وقلل الأكل الثقيل ليلاً.",
-            "افتح نافذة وخذ أنفاساً عميقة.",
-            "نم مبكراً الليلة واستيقظ أخف.",
         ],
         "advices": [
             "ارفع وتيرة العناية بنفسك اليوم.",
@@ -292,8 +275,6 @@ FORTUNE_BANK = {
             "امشِ قليلاً واترك الهاتف بعيداً لدقائق.",
             "رتّب يومك حسب الأولوية لا حسب الطارئ.",
             "اشرب ماءً أكثر وخذ فترات راحة قصيرة.",
-            "قلل الكافيين بعد العصر وامنح جسدك هدوءاً.",
-            "افتح نافذة وخذ أنفاساً عميقة لخمس دقائق.",
         ],
     },
     "gold": {
@@ -309,12 +290,6 @@ FORTUNE_BANK = {
             "طريقك يلتقي بفرصة كانت تبدو بعيدة، واللقاء القريب يحمل مفتاحاً مهماً.",
             "استقرار قادم يبدأ بترتيب صغير في أوراقك المالية أو العملية.",
             "نصيبك يحمل لوناً من الاستقرار العاطفي، لكنه يحتاج صراحة وهدوءاً.",
-            "قرار تتأخر فيه اليوم قد يكلفك فرصة كانت قريبة من يدك.",
-            "مرحلة مقبلة تفتح لك مساحة أوسع للترقي والاستقرار العاطفي والمادي.",
-            "شخص يثق فيك يرشحك لخطوة لم تكن تتوقعها.",
-            "تغيير بسيط في طريقة عملك يفتح لك رزقاً أوسع.",
-            "رسالة مهنية أو عاطفية منتظرة تقترب أكثر مما تتوقع.",
-            "توازن بين عقلك وقلبك اليوم يثمر قراراً صحيحاً.",
         ],
         "details": [
             "راجع أرقامك أو عروضك قبل اتخاذ الخطوة.",
@@ -323,8 +298,6 @@ FORTUNE_BANK = {
             "فرصة مالية أو وظيفية قريبة تحتاج تجهيزاً.",
             "خطوة تغيير مكان أو مسار تبدو في صالحك.",
             "لا تهمل عرضاً أو فكرة مشروع بسيطاً.",
-            "خصّص وقتاً لترتيب أوراقك المالية.",
-            "اترك العجلة واتخذ قرارك بعقل هادئ.",
         ],
         "advices": [
             "خطط بهدوء ولا تستعجل الحصاد.",
@@ -333,8 +306,6 @@ FORTUNE_BANK = {
             "افتح مساحة لحوار صريح ومحترم.",
             "استعد للخطوة القادمة بثقة دون اندفاع.",
             "راجع أرقامك أو أوراقك مرة أخيرة قبل الإقدام.",
-            "لا تترك فرصة مؤجلة تفوتك بسبب التردد.",
-            "اكتب هدفك بوضوح وخطوة الخطوة.",
         ],
     },
     "legend": {
@@ -350,12 +321,6 @@ FORTUNE_BANK = {
             "خطوة كنت تؤجلها خوفاً من عدم الجاهزية أصبحت الآن أكثر أماناً مما تتصور، لأنك نضجت أكثر من قبل.",
             "حضورك اليوم يحمل نضجاً جديداً، والناس تشعر به قبل أن تتحدث، فاستثمر هذه الهيبة بهدوء.",
             "بصمتك القادمة ستكون أعمق، والطريق يفتح لك مساحة أوسع للتحرك دون أن تفقد بوصلتك.",
-            "شيء كبير يتبلور ببطء في حياتك، فلا تفسده بالعجلة واستمر بثبات.",
-            "مرحلة الصعود التي تعيشها اليوم ليست تحسناً عابراً، بل تحول هيكلي في مكانتك ومستوى حياتك.",
-            "استقرارك الداخلي اليوم يفتح لك أبواباً في المكانة والعمل والنصيب معاً.",
-            "ثمار صبرك الطويل تبدأ بالظهور علناً، فلا تلتفت لمن يحاول التقليل من خطواتك.",
-            "القرار الكبير الذي تفكر فيه أصبح أقرب للصواب مما تتصور، ثبّته بهدوء.",
-            "المرحلة القادمة تحمل لك تحرراً من عبء قديم ومساحة أوسع للحياة.",
         ],
         "details": [
             "تغيير واضح في التقدير أو المكانة أو الدائرة المحيطة بك.",
@@ -364,8 +329,6 @@ FORTUNE_BANK = {
             "ثمار صبرك الطويل تظهر علناً عما قريب أمام الجميع.",
             "ثقتك الهادئة اليوم هي مفتاحك الأكبر لفتح ما كان مغلقاً.",
             "أبواب كانت مغلقة تفتح من جهة غير متوقعة.",
-            "تغيير في الدائرة المحيطة يريح بالك ويكشف نوايا الناس.",
-            "خطوة كنت تؤجلها تصبح الآن آمنة ومباركة.",
         ],
         "advices": [
             "حافظ على اتزانك ولا تستعجل إعلان خطواتك الكبيرة.",
@@ -374,8 +337,6 @@ FORTUNE_BANK = {
             "افتح باباً لفرصة كبيرة دون تردد، فالتوقيت يعمل لصالحك.",
             "خلي قرارك واضحاً وصامتاً حتى ينضج تماماً في وقته.",
             "ضع خطتك الكبيرة على ورق واستمر بخطوة واحدة يومياً بثبات.",
-            "لا تشرح خطواتك للجميع، اكتفِ بالنتائج حين تظهر.",
-            "امنح نفسك ثقة أكبر في اللحظات المفصلية التي تحدد مسارك.",
         ],
     },
 }
@@ -386,6 +347,11 @@ LEGEND_EXTRAS = [
     "القرار الذي تتهيب منه ليس بعيداً، بل أصبح أقرب للصواب مما تظن حين تنظر إليه بهدوء.",
     "ثمار سنواتك ليست وليدة الحظ، بل وليدة صبر لا يعرفه إلا القليلون.",
     "المفصل في حياتك ليس ما تقوله، بل ما تستمر فيه بصمت حين يتشتت الآخرون.",
+    "أبواب الرزق والمكانة تتحرك تجاهك بهدوء، فلا تفسد ذلك بالعجلة أو القلق.",
+    "أنت في مرحلة نضج نادرة، والفرص الكبيرة تعرف صاحبها وتأتي في وقتها.",
+    "ما فقدته سابقاً كان تمهيداً لما هو أكبر وأثبت؛ ثق أن الترتيب الإلهي أدق من خططك.",
+    "لا تقارن بدايتك بنهايات الآخرين؛ طريقك طويل لكنه يصنع منك نسخة أقوى.",
+    "هذه الفترة مفصلية: قرار واحد صادق سيعيد ترتيب سنواتك القادمة كلها.",
 ]
 
 CLOSINGS = [
@@ -396,9 +362,6 @@ CLOSINGS = [
     "خلي نيتك صافية، والباقي يأتي في وقته.",
     "تذكّر أن الهدوء قوة لا ضعف.",
     "كل خطوة صادقة اليوم تشبه بذرة لغدٍ أجمل.",
-    "الفرص تحب من يستعد لها بهدوء.",
-    "خليك واثق أن الأفضل قادم في وقته.",
-    "من يعرف طريقه لا يخاف من طول الطريق.",
 ]
 
 FOCUS_MAP = {
@@ -476,7 +439,6 @@ def detect_zodiac(text: str) -> str:
 
 
 def resolve_tier(gift_name: str, diamonds: int = 0) -> str:
-    # الأسعار الجديدة
     if diamonds >= 5000:
         return "legend"
     if diamonds >= 1000:
@@ -485,7 +447,7 @@ def resolve_tier(gift_name: str, diamonds: int = 0) -> str:
         return "purple"
     if diamonds >= 200:
         return "blue"
-    return ""  # أقل من 200 ما يفتح بطاقة
+    return ""
 
 
 def resolve_gift_icon(gift_name: str, tier: str = "blue") -> str:
@@ -519,7 +481,7 @@ def clean_tts_text(text: str) -> str:
     t = re.sub(r"(🔢|🎨|⚡|💎|\|)", " ", t)
     t = re.sub(r"[^\u0600-\u06FFa-zA-Z\s،.!؟:؛\-]", " ", t)
     t = re.sub(r"\s+", " ", t).strip()
-    return t[:1500]
+    return t[:2500]
 
 
 def pick_fresh(items, global_hist, user_hist, fallback_hist):
@@ -534,26 +496,38 @@ def pick_fresh(items, global_hist, user_hist, fallback_hist):
 
 def compose_local_fortune(tier: str, user: str, handle: str, focus: str = "", zodiac: str = ""):
     bank = FORTUNE_BANK.get(tier) or FORTUNE_BANK["blue"]
-    user_cores = user_recent_cores.setdefault(user, deque(maxlen=3))
+    user_cores = user_recent_cores.setdefault(user, deque(maxlen=4))
     style_options = [s for s in STYLES.keys() if s != last_style_per_user.get(user)]
     style = random.choice(style_options or list(STYLES.keys()))
     last_style_per_user[user] = style
     opening = random.choice(STYLES[style]).format(user=user or "صاحب الكشف")
     closing = random.choice(CLOSINGS)
 
+    # بطاقة طالع اليوم: لا تقرأ البرج إلا إذا كتبه المشاهد بالتعليق
+    if tier == "blue" and not zodiac:
+        msg = "🌙 أرسل بالتعليق اسمك ومواليدك أو برجك لنقرأ طالعك."
+        user_recent_texts.setdefault(user, deque(maxlen=5)).append(msg)
+        global_recent_texts.append(msg)
+        return "بطاقة طالع اليوم", msg, style, ""
+
     if zodiac and zodiac in ZODIAC_FORTUNES.get(tier, {}):
         z_msgs = ZODIAC_FORTUNES[tier][zodiac]
         if tier == "legend":
-            z_core = " ".join(random.sample(z_msgs, min(2, len(z_msgs))))
-            extra_leg = random.choice(LEGEND_EXTRAS)
+            z_core1 = z_msgs[0]
+            z_core2 = z_msgs[1] if len(z_msgs) > 1 else z_msgs[0]
+            extras = random.sample(LEGEND_EXTRAS, 3)
             advice = random.choice(bank["advices"])
-            fortune = clean_fortune(f"{opening} {z_core} {extra_leg} {advice} {closing}", max_len=950)
+            detail = random.choice(bank["details"])
+            fortune = clean_fortune(
+                f"{opening} {z_core1} {z_core2} {detail} {advice} {extras[0]} {extras[1]} {extras[2]} {closing}",
+                max_len=1200
+            )
             cat = f"الكشف الملكي — {zodiac} {ZODIAC_SYMBOLS.get(zodiac,'')}"
         else:
             z_core = random.choice([m for m in z_msgs if m not in user_cores] or z_msgs)
             user_cores.append(z_core)
             advice = pick_fresh(bank["advices"], global_recent_advices, user_cores, user_cores)
-            fortune = clean_fortune(f"{opening} {z_core} {advice} {closing}", max_len=420)
+            fortune = clean_fortune(f"{opening} {z_core} {advice} {closing}", max_len=440)
             cat = bank["category"]
         user_recent_texts.setdefault(user, deque(maxlen=5)).append(fortune)
         global_recent_texts.append(fortune)
@@ -565,9 +539,9 @@ def compose_local_fortune(tier: str, user: str, handle: str, focus: str = "", zo
 
     if tier == "legend":
         second_core = pick_fresh(bank["cores"], global_recent_cores, user_cores, user_cores)
-        extra_leg = random.choice(LEGEND_EXTRAS)
-        raw_fortune = f"{opening} {core} {second_core} {detail} {advice} {extra_leg} {closing}"
-        max_len = 950
+        extras = random.sample(LEGEND_EXTRAS, 3)
+        raw_fortune = f"{opening} {core} {second_core} {detail} {advice} {extras[0]} {extras[1]} {extras[2]} {closing}"
+        max_len = 1200
     else:
         extra = ""
         if focus:
@@ -576,7 +550,7 @@ def compose_local_fortune(tier: str, user: str, handle: str, focus: str = "", zo
             last_c = clean_fortune(user_comments[user][-1])[:24]
             if last_c: extra = f" وكلامك «{last_c}» يحمل إشارة واضحة."
         raw_fortune = f"{opening} {core} {detail} {advice} {extra} {closing}"
-        max_len = 420
+        max_len = 440
 
     fortune = clean_fortune(raw_fortune, max_len=max_len)
     user_recent_texts.setdefault(user, deque(maxlen=5)).append(fortune)
@@ -598,14 +572,17 @@ def call_gen_service(messages, max_tokens: int = 240):
 async def generate_ai_fortune(tier, user, handle, gift_name, count, diamonds, entry, rank, follow_role, focus, style, prev_list, zodiac=""):
     if not GEN_API_KEY: return None, None
     category = (FORTUNE_BANK.get(tier) or FORTUNE_BANK["blue"])["category"]
+    if tier == "blue" and not zodiac:
+        return category, "🌙 أرسل بالتعليق اسمك ومواليدك أو برجك لنقرأ طالعك."
+
     is_legend = (tier == "legend")
-    max_len = 880 if is_legend else 320
-    min_len = 350 if is_legend else 40
-    max_tokens = 650 if is_legend else 260
+    max_len = 1150 if is_legend else 340
+    min_len = 500 if is_legend else 40
+    max_tokens = 950 if is_legend else 280
     context = {"اسم_المشاهد": user, "اليوزر": handle or user, "الهدية": gift_name, "دياموندات": diamonds, "ترتيبه": rank, "برج_المشاهد": zodiac or "غير معروف", "آخر_تعليقاته": list(user_comments.get(user, []))[-3:], "نوع_البطاقة": category, "قاعدة_موضوع_البطاقة": TIER_RULES.get(tier, ""), "كشوف_سابقة_لا_تكررها": prev_list[-5:]}
     guide = (
         "أنت كاتب نصوص كشف طالع وتاروت راقٍ وفخم لبث تيك توك. "
-        + ("اكتب كشفاً ملكياً عميقاً من ست إلى ثماني جمل بالعربية الفصحى الراقية (بحد أقصى 780 حرف) يتناول مسار حياة صاحب الهدية، تحولاته الداخلية، صبره، مكانته القادمة، والقرار المصيري المنتظر. " if is_legend else "اكتب ثلاث جمل بالعربية الفصحى الراقية (بحد أقصى 260 حرف). ")
+        + ("اكتب كشفاً ملكياً استثنائياً عميقاً ومميزاً جداً من ثماني إلى عشر جمل بالعربية الفصحى الراقية (بحد أقصى 1050 حرف) يتناول مسار حياة صاحب الهدية بالتفصيل: تحولاته الداخلية، صبره الطويل، مكانته القادمة، القرار المصيري، تحذير لطيف من التشتت، وبشارة واضحة للمرحلة المقبلة. اجعله أطول وأعمق من أي كشف آخر لأنه بطاقة غالية. " if is_legend else "اكتب ثلاث جمل بالعربية الفصحى الراقية (بحد أقصى 260 حرف). ")
         + "إذا كان برج المشاهد معروفاً اجعل الكشف مخصصاً له بالاسم. ممنوع ذكر الأرقام والنسب المئوية أو الإيموجي أو الكلام الطفولي. لا تشخيص طبي ولا وعود مالية مؤكدة. اكتب النص فقط بدون عناوين."
     )
     try:
@@ -825,12 +802,12 @@ async def index():
 
 @app.get("/health")
 async def health():
-    return {"status": "ok", "username": ACTIVE_USERNAME or None, "state": live_state, "error": last_error, "gen_ready": bool(GEN_API_KEY), "tts_ready": bool(edge_tts), "clients": len(clients), "version": "v1015"}
+    return {"status": "ok", "username": ACTIVE_USERNAME or None, "state": live_state, "error": last_error, "gen_ready": bool(GEN_API_KEY), "tts_ready": bool(edge_tts), "clients": len(clients), "version": "v1018"}
 
 
 @app.get("/api/config")
 async def api_config():
-    return {"username": ACTIVE_USERNAME or "", "state": live_state, "error": last_error, "gen_ready": bool(GEN_API_KEY), "tts_ready": bool(edge_tts), "last_id": event_counter, "version": "v1015"}
+    return {"username": ACTIVE_USERNAME or "", "state": live_state, "error": last_error, "gen_ready": bool(GEN_API_KEY), "tts_ready": bool(edge_tts), "last_id": event_counter, "version": "v1018"}
 
 
 @app.get("/api/tts")
@@ -857,7 +834,7 @@ async def api_tts(text: str = Query(default=""), voice: str = Query(default="ar-
 @app.get("/api/poll")
 async def api_poll(since: int = 0):
     new_events = [e for e in events_log if e["id"] > since]
-    return {"events": new_events, "last_id": event_counter, "top": get_top_leaderboard(), "username": ACTIVE_USERNAME or "", "state": live_state, "error": last_error, "gen_ready": bool(GEN_API_KEY), "tts_ready": bool(edge_tts), "version": "v1015"}
+    return {"events": new_events, "last_id": event_counter, "top": get_top_leaderboard(), "username": ACTIVE_USERNAME or "", "state": live_state, "error": last_error, "gen_ready": bool(GEN_API_KEY), "tts_ready": bool(edge_tts), "version": "v1018"}
 
 
 @app.post("/api/set-user")
