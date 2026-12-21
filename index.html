@@ -11,7 +11,7 @@
         html, body { width: 100vw; height: 100dvh; overflow: hidden; background: radial-gradient(circle at 50% 15%, #1d102c 0%, #0d0614 55%, #050208 100%); color: #fff; position: relative; }
         body.clean { cursor: none; }
         .bg-pattern { position: fixed; inset: 0; z-index: 0; pointer-events: none; opacity: .22; background-image: radial-gradient(circle at 12% 18%, #f5d87a 0, transparent 2px), radial-gradient(circle at 85% 22%, #f5d87a 0, transparent 2px), radial-gradient(circle at 30% 78%, #c89632 0, transparent 2px), radial-gradient(circle at 75% 82%, #f5d87a 0, transparent 2px), radial-gradient(circle at 50% 50%, rgba(200,150,50,.18) 0, transparent 60%); }
-        .top-bar { position: absolute; top: 6px; left: 50%; transform: translateX(-50%); z-index: 25; text-align: center; width: 96vw; display: flex; flex-direction: column; align-items: center; gap: 2px; }
+        .top-bar { position: absolute; top: 8px; left: 50%; transform: translateX(-50%); z-index: 25; text-align: center; width: 96vw; display: flex; flex-direction: column; align-items: center; gap: 3px; }
         .game-title { font-size: clamp(19px, 4.2vw, 32px); font-weight: 900; background: linear-gradient(90deg, #f9e7a0, #f5d87a, #d4a131, #fff3c4); -webkit-background-clip: text; background-clip: text; color: transparent; line-height: 1.15; }
         .game-sub { font-size: clamp(10px, 1.9vw, 14px); color: #cdb8e8; font-weight: 800; }
         .zodiac-hint {
@@ -70,7 +70,6 @@
         .lb-name { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; max-width: 11vw; }
         .lb-diamonds { color: #7df9ff; font-weight: 900; }
         .gg-empty { font-size: 10px; opacity: .65; text-align: center; padding: 3px 0; }
-        .status-pill { position: absolute; top: 8px; left: 8px; z-index: 27; padding: 4px 9px; border-radius: 14px; background: #12081c; font-size: clamp(9px, 1.5vw, 11px); font-weight: 800; border: 1px solid rgba(255,255,255,.22); max-width: 34%; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
         .history-box { position: absolute; bottom: 10%; left: 8px; z-index: 24; width: 45%; max-width: 320px; background: #150b20; border-radius: 14px; padding: 6px 9px; border: 1px solid rgba(255,255,255,.16); font-size: clamp(9px, 1.5vw, 11px); }
         .history-title { font-weight: 900; color: #f5d87a; margin-bottom: 2px; }
         .history-item { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; padding: 2px 0; opacity: .92; border-bottom: 1px dashed rgba(255,255,255,.07); }
@@ -107,8 +106,6 @@
     </div>
 
     <div class="cards-grid" id="cardsGrid"></div>
-
-    <div id="statusPill" class="status-pill">جاري التحميل...</div>
 
     <div class="leaderboard-box">
         <div class="lb-title"><span>🏆 أقوى الداعمين</span><span>💎</span></div>
@@ -175,7 +172,6 @@
         const cardsGrid = document.getElementById("cardsGrid");
         const lbList = document.getElementById("lbList");
         const historyList = document.getElementById("historyList");
-        const statusPill = document.getElementById("statusPill");
         const quickBar = document.getElementById("quickBar");
         const linkModal = document.getElementById("linkModal");
         const usernameInput = document.getElementById("usernameInput");
@@ -469,20 +465,16 @@
 
         function updateStatusUI() {
             if (!currentUsername) {
-                statusPill.textContent = "⚠️ ما في حساب مربوط";
                 linkBtn.textContent = "🔗 ربط الحساب";
                 return;
             }
             const genMark = genReady ? " ⚡" : "";
             if (currentState === "connected") {
-                statusPill.textContent = `🟢 متصل @${currentUsername}${genMark}`;
-                linkBtn.textContent = `🔗 @${currentUsername} 🟢`;
+                linkBtn.textContent = `🔗 @${currentUsername} 🟢${genMark}`;
             } else if (currentState === "connecting") {
-                statusPill.textContent = `🟡 جاري الاتصال @${currentUsername}${genMark}`;
-                linkBtn.textContent = `🔗 @${currentUsername} 🟡`;
+                linkBtn.textContent = `🔗 @${currentUsername} 🟡${genMark}`;
             } else {
-                statusPill.textContent = `🔴 غير متصل @${currentUsername}${genMark}`;
-                linkBtn.textContent = `🔗 @${currentUsername} 🔴`;
+                linkBtn.textContent = `🔗 @${currentUsername} 🔴${genMark}`;
             }
         }
 
