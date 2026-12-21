@@ -93,7 +93,6 @@
             color: #e6d7ff; text-align: center;
         }
 
-        /* ستار الكشف الكبير */
         .reveal-backdrop {
             position: fixed; inset: 0; z-index: 40;
             background: rgba(5,2,10,.86);
@@ -159,7 +158,11 @@
         .reveal-tier-title {
             font-size: clamp(17px, 3.3vw, 23px); font-weight: 900;
             color: #f5d87a; text-align: center;
-            margin-bottom: 6px; text-shadow: 0 2px 10px rgba(0,0,0,.8);
+            margin-bottom: 4px; text-shadow: 0 2px 10px rgba(0,0,0,.8);
+        }
+        .style-badge {
+            font-size: clamp(9px, 1.7vw, 12px); font-weight: 800;
+            color: #d8b4fe; margin-bottom: 6px;
         }
 
         .reveal-fortune-box {
@@ -190,7 +193,7 @@
             text-align: right;
         }
         .timer-bar-bg {
-            width: 96px; height: 7px; background: rgba(255,255,255,.16);
+            width: 120px; height: 7px; background: rgba(255,255,255,.16);
             border-radius: 6px; overflow: hidden; flex-shrink: 0;
         }
         .timer-bar-fill {
@@ -315,6 +318,7 @@
             </div>
 
             <div id="revealTierTitle" class="reveal-tier-title">بطاقة الكشف</div>
+            <div id="styleBadge" class="style-badge"></div>
 
             <div class="reveal-fortune-box">
                 <div id="revealFortuneText" class="reveal-fortune-text">...</div>
@@ -364,6 +368,7 @@
         const senderSub = document.getElementById("senderSub");
         const senderGift = document.getElementById("senderGift");
         const revealTierTitle = document.getElementById("revealTierTitle");
+        const styleBadge = document.getElementById("styleBadge");
         const revealFortuneText = document.getElementById("revealFortuneText");
         const queueInfo = document.getElementById("queueInfo");
         const timerFill = document.getElementById("timerFill");
@@ -378,8 +383,9 @@
         const revealQueue = [];
         let currentReveal = null;
         let revealActive = false;
-        const REVEAL_DURATION = 8200;
+        const REVEAL_DURATION = 10000; // 10 ثواني
         let timerInterval = null;
+        let currentRevealStart = 0;
 
         const CARDS = [
             { tier: "blue", label: "بطاقة طالع اليوم", icon: "🔮", price: "1 - 5 💎", hint: "وردة / تيك توك / آيس كريم" },
@@ -396,10 +402,10 @@
         };
 
         const LOCAL_SAMPLE = {
-            blue: "طاقة اليوم تحمل انفراجة هادئة في مسارك، وتواصل مؤجل ينتظر التوقيت المناسب. ثبّت قراراً واحداً مؤجلاً دون تردد.",
-            purple: "حضورك أقوى من أيام مضت، لكن جسدك يطلب إبطاءً ذكياً لا توقفاً كاملاً. ارفع وتيرة العناية بنفسك اليوم.",
-            gold: "بوابة قريبة تُفتح لاختيار كنت تتجنبه أو تنتظره منذ زمن. خطط بهدوء ولا تستعجل الحصاد.",
-            legend: "خريطة أيامك القادمة تحمل تحولاً هيكلياً في مستوى أو مكانة أو دائرة محيطة. حافظ على اتزانك اليوم."
+            blue: "في مجلسك يا ضيفنا، تُقرأ الأوراق بهدوء: طاقة اليوم تحمل انفراجة هادئة في مسارك. ثبّت قراراً واحداً مؤجلاً دون تردد. والنتيجة بيدك، فاختر خطوتك بهدوء.",
+            purple: "خذ نفساً عميقاً، حضورك أقوى من أيام مضت، لكن جسدك يطلب إبطاءً ذكياً لا توقفاً كاملاً. ارفع وتيرة العناية بنفسك اليوم. تذكّر أن الهدوء قوة لا ضعف.",
+            gold: "على بساط الكشف، بوابة قريبة تُفتح لاختيار كنت تنتظره منذ زمن. خطط بهدوء ولا تستعجل الحصاد. الطريق يظهر لمن يسير بثبات.",
+            legend: "خطوتك القادمة ليست عادية: خريطة أيامك القادمة تحمل تحولاً هيكلياً في مستوى أو مكانة. حافظ على اتزانك اليوم. كل خطوة صادقة اليوم تشبه بذرة لغدٍ أجمل."
         };
 
         function renderCards() {
@@ -416,11 +422,28 @@
         }
 
         function enqueueReveal(item) {
-            if (item.upgrade && currentReveal && currentReveal.user === item.user) {
-                currentReveal.fortune = item.fortune;
-                revealFortuneText.textContent = item.fortune;
+            if (item.upgrade) {
+                // إذا التحسين تابع للبطاقة المعروضة حالياً
+                if (currentReveal && (currentReveal.base_id === item.base_id || currentReveal.user === item.user)) {
+                    currentReveal.fortune = item.fortune;
+                    if (item.category) currentReveal.category = item.category;
+                    revealFortuneText.textContent = item.fortune;
+                    if (item.category) revealTierTitle.textContent = item.category;
+                    if (item.style) styleBadge.textContent = `الأسلوب: ${item.style}`;
+                    if (Date.now() - currentRevealStart < 6000) speakArabic(item.fortune);
+                    return;
+                }
+                // إذا التحسين تابع لبطاقة بالانتظار، نحدّثها داخل الطابور
+                const queued = revealQueue.find(q => q.base_id === item.base_id || q.user === item.user);
+                if (queued) {
+                    queued.fortune = item.fortune;
+                    if (item.category) queued.category = item.category;
+                    if (item.style) queued.style = item.style;
+                }
                 return;
             }
+
+            item.base_id = item.id || item.base_id || (Date.now() + Math.random());
             revealQueue.push(item);
             updateQueueInfo();
             if (!revealActive) playNextReveal();
@@ -448,6 +471,7 @@
             revealActive = true;
             const item = revealQueue.shift();
             currentReveal = item;
+            currentRevealStart = Date.now();
 
             const tier = item.tier || "blue";
             const user = item.user || "مشاهد";
@@ -466,6 +490,7 @@
             }
 
             revealTierTitle.textContent = item.category || TIER_TITLES[tier] || "الكشف";
+            styleBadge.textContent = item.style ? `الأسلوب: ${item.style}` : "";
             revealFortuneText.textContent = item.fortune || "—";
 
             revealBackdrop.classList.add("open");
@@ -496,7 +521,8 @@
                 gift: `بطاقة ${TIER_TITLES[tier] || tier}`,
                 tier: tier,
                 category: TIER_TITLES[tier] || "الكشف",
-                fortune: sampleText
+                fortune: sampleText,
+                style: "تجربة"
             });
             addHistory("ضيف_اللايف", TIER_TITLES[tier] || "الكشف");
             fetch(`/test/card/${tier}?user=${encodeURIComponent("ضيف_اللايف")}&handle=guest`).catch(() => {});
