@@ -59,7 +59,7 @@ GIFT_DIAMONDS = {
     "rose": 1, "tiktok": 1, "finger heart": 5, "banana": 10,
     "donut": 30, "little crown": 50, "hot pepper": 15, "pepper": 15,
     "ice cream": 10, "hand hearts": 10, "heart": 20, "galaxy": 1000,
-    "lion": 500, "sports car": 700,
+    "lion": 500, "sports car": 700, "universe": 5000,
 }
 
 ZODIAC_SYMBOLS = {
@@ -98,156 +98,49 @@ ARABIC_MONTHS = {
     "ديسمبر": 12, "كانون الأول": 12, "كانون الاول": 12, "december": 12,
 }
 
+# ===== كشوفات الأبراج (كما هي) =====
 ZODIAC_FORTUNES = {
     "blue": {
-        "الحمل": [
-            "نار الحمل تشتعل اليوم بطاقة تجذب الفرص، وخطوة جسورة واحدة تفتح باباً كان يبدو مغلقاً.",
-            "رسالة أو فرصة قريبة تنتظر قراراً واثقاً منك، فلا تتردد."
-        ],
-        "الثور": [
-            "ثبات الثور يمنحك أرضاً صلبة اليوم، وما تبنيه بهدوء يستحق أن تعتني به.",
-            "يوم هادئ لصالحك، والروتين والانتظام كنزك الخفي."
-        ],
-        "الجوزاء": [
-            "كلمة أو لقاء عابر اليوم يفتح لك باباً لم تكن تحسب له حساباً.",
-            "ذهنك السريع يلتقط إشارات دقيقة، فاستمع أكثر مما تتحدث."
-        ],
-        "السرطان": [
-            "حدسك اليوم يقرأ ما وراء الكلمات، فامنحه مساحة أوسع من المعتاد.",
-            "بيت أو شخص قريب يحمل لك خبراً يريح قلبك."
-        ],
-        "الأسد": [
-            "هيبتك اليوم تفتح لك أبواباً دون أن تتكلم، فاستثمر حضورك الهادئ.",
-            "فرصة تنتظر مبادرتك، والوقت مناسب لإعلان خطوة واضحة."
-        ],
-        "العذراء": [
-            "تفصيل صغير كان يشغلك اليوم يبدأ بفقدان ثقله مع أول خطوة واضحة.",
-            "عقلك المنظم يضع خطتك القادمة بدقة، فلا تتردد."
-        ],
-        "الميزان": [
-            "توازنك الداخلي اليوم يجذب لك قرارات صحيحة وأشخاصاً صادقين.",
-            "الجميل الذي تؤجله اليوم ينتظر إشارة منك."
-        ],
-        "العقرب": [
-            "غموض اليوم في صالحك؛ ما يظهر لك من بعيد يصبح واضحاً قريباً.",
-            "حدسك يقرأ النوايا، فاستمع أكثر ولا تسرع بالحكم."
-        ],
-        "القوس": [
-            "طريق جديد أو تغيير بسيط يجلب لك حظاً أنقى مما تتوقع.",
-            "تفاؤلك اليوم هو بوصلة صحيحة، فسِر بثقة."
-        ],
-        "الجدي": [
-            "ما تعبت عليه الفترة الماضية يبدأ بإعطاء ثماره علناً.",
-            "خطوة عملية واحدة اليوم تختصر عليك أشهراً من التردد."
-        ],
-        "الدلو": [
-            "فكرة مبتكرة تخطر ببالك اليوم تستحق أن تُكتب على ورق فوراً.",
-            "استقلالك بحكمتك اليوم يفتح لك باباً مغلقاً."
-        ],
-        "الحوت": [
-            "حدسك وحلمك الصغير اليوم يحملان إشارة حقيقية، فاسمعها بهدوء.",
-            "لطفك اليوم يعود إليك من مكان لم تتوقعه."
-        ],
+        "الحمل": ["نار الحمل تشتعل اليوم بطاقة تجذب الفرص، وخطوة جسورة واحدة تفتح باباً كان يبدو مغلقاً.", "رسالة أو فرصة قريبة تنتظر قراراً واثقاً منك، فلا تتردد."],
+        "الثور": ["ثبات الثور يمنحك أرضاً صلبة اليوم، وما تبنيه بهدوء يستحق أن تعتني به.", "يوم هادئ لصالحك، والروتين والانتظام كنزك الخفي."],
+        "الجوزاء": ["كلمة أو لقاء عابر اليوم يفتح لك باباً لم تكن تحسب له حساباً.", "ذهنك السريع يلتقط إشارات دقيقة، فاستمع أكثر مما تتحدث."],
+        "السرطان": ["حدسك اليوم يقرأ ما وراء الكلمات، فامنحه مساحة أوسع من المعتاد.", "بيت أو شخص قريب يحمل لك خبراً يريح قلبك."],
+        "الأسد": ["هيبتك اليوم تفتح لك أبواباً دون أن تتكلم، فاستثمر حضورك الهادئ.", "فرصة تنتظر مبادرتك، والوقت مناسب لإعلان خطوة واضحة."],
+        "العذراء": ["تفصيل صغير كان يشغلك اليوم يبدأ بفقدان ثقله مع أول خطوة واضحة.", "عقلك المنظم يضع خطتك القادمة بدقة، فلا تتردد."],
+        "الميزان": ["توازنك الداخلي اليوم يجذب لك قرارات صحيحة وأشخاصاً صادقين.", "الجميل الذي تؤجله اليوم ينتظر إشارة منك."],
+        "العقرب": ["غموض اليوم في صالحك؛ ما يظهر لك من بعيد يصبح واضحاً قريباً.", "حدسك يقرأ النوايا، فاستمع أكثر ولا تسرع بالحكم."],
+        "القوس": ["طريق جديد أو تغيير بسيط يجلب لك حظاً أنقى مما تتوقع.", "تفاؤلك اليوم هو بوصلة صحيحة، فسِر بثقة."],
+        "الجدي": ["ما تعبت عليه الفترة الماضية يبدأ بإعطاء ثماره علناً.", "خطوة عملية واحدة اليوم تختصر عليك أشهراً من التردد."],
+        "الدلو": ["فكرة مبتكرة تخطر ببالك اليوم تستحق أن تُكتب على ورق فوراً.", "استقلالك بحكمتك اليوم يفتح لك باباً مغلقاً."],
+        "الحوت": ["حدسك وحلمك الصغير اليوم يحملان إشارة حقيقية، فاسمعها بهدوء.", "لطفك اليوم يعود إليك من مكان لم تتوقعه."],
     },
     "purple": {
-        "الحمل": [
-            "طاقتك مرتفعة لكن جسدك يطلب تفريغاً آمناً؛ حركة قصيرة اليوم تكفي.",
-            "اهدئ من اندفاعك، وامنح نفسك عشر دقائق صمت."
-        ],
-        "الثور": [
-            "جسدك يطلب راحة مدروسة لا توقفاً كاملاً، فاستثمر الاسترخاء بهدوء.",
-            "أفضل وقت للراحة والاسترخاء مساء اليوم."
-        ],
-        "الجوزاء": [
-            "عقلك السريع يشتت طاقتك، فاجمع انتباهك في هدف واحد.",
-            "قلل الكافيين بعد العصر واسترح من الشاشات."
-        ],
-        "السرطان": [
-            "قلبك يحتاج طمأنينة اليوم؛ تحدث مع شخص تثق به، فالراحة النفسية أولوية.",
-            "ماؤك يهدئك، فاشرب أكثر وخفف عن كتفيك."
-        ],
-        "الأسد": [
-            "طاقتك الملكية مرتفعة لكنك تنفق منها أكثر مما تستعيد.",
-            "افتح نافذة وخذ أنفاساً عميقة، فجسدك يتجاوب مع الهدوء."
-        ],
-        "العذراء": [
-            "عقلك المنظم ينهك جسدك، فامنح نفسك راحة حقيقية لا مجرد توقف.",
-            "تمدد قليلاً وامشِ، فجسدك يطلب حركة خفيفة."
-        ],
-        "الميزان": [
-            "توازنك الداخلي اليوم مرتبط بحالتك الجسدية، فاعتنِ بجسمك.",
-            "خصّص عشر دقائق لصمت عميق بلا هاتف."
-        ],
-        "العقرب": [
-            "طاقتك مركّزة لكنها تحتاج تفريغاً هادئاً؛ استرخاء بسيط كافٍ.",
-            "قلل السهر واستعد طاقتك الليلة."
-        ],
-        "القوس": [
-            "طاقتك مرتفعة لكنها موزعة؛ ركّز على هدف واحد واضح.",
-            "حركة في الهواء الطلق اليوم تجددك."
-        ],
-        "الجدي": [
-            "انضباطك اليوم يقودك للنجاح، لكن جسدك يطلب راحة متعمدة.",
-            "ارفع وتيرة العناية بنفسك، فالراحة استثمار لا رفاهية."
-        ],
-        "الدلو": [
-            "عقلك المبتكر يحتاج مساحة صافية، فقلل الضجيج الذهني.",
-            "افتح نافذة وخذ أنفاساً عميقة، فجسدك يدعم أفكارك."
-        ],
-        "الحوت": [
-            "قلبك يتجاوب مع الهدوء، فامنح نفسك لحظات تأمل.",
-            "الماء والصمت دواؤك اليوم."
-        ],
+        "الحمل": ["طاقتك مرتفعة لكن جسدك يطلب تفريغاً آمناً؛ حركة قصيرة اليوم تكفي.", "اهدئ من اندفاعك، وامنح نفسك عشر دقائق صمت."],
+        "الثور": ["جسدك يطلب راحة مدروسة لا توقفاً كاملاً، فاستثمر الاسترخاء بهدوء.", "أفضل وقت للراحة والاسترخاء مساء اليوم."],
+        "الجوزاء": ["عقلك السريع يشتت طاقتك، فاجمع انتباهك في هدف واحد.", "قلل الكافيين بعد العصر واسترح من الشاشات."],
+        "السرطان": ["قلبك يحتاج طمأنينة اليوم؛ تحدث مع شخص تثق به، فالراحة النفسية أولوية.", "ماؤك يهدئك، فاشرب أكثر وخفف عن كتفيك."],
+        "الأسد": ["طاقتك الملكية مرتفعة لكنك تنفق منها أكثر مما تستعيد.", "افتح نافذة وخذ أنفاساً عميقة، فجسدك يتجاوب مع الهدوء."],
+        "العذراء": ["عقلك المنظم ينهك جسدك، فامنح نفسك راحة حقيقية لا مجرد توقف.", "تمدد قليلاً وامشِ، فجسدك يطلب حركة خفيفة."],
+        "الميزان": ["توازنك الداخلي اليوم مرتبط بحالتك الجسدية، فاعتنِ بجسمك.", "خصّص عشر دقائق لصمت عميق بلا هاتف."],
+        "العقرب": ["طاقتك مركّزة لكنها تحتاج تفريغاً هادئاً؛ استرخاء بسيط كافٍ.", "قلل السهر واستعد طاقتك الليلة."],
+        "القوس": ["طاقتك مرتفعة لكنها موزعة؛ ركّز على هدف واحد واضح.", "حركة في الهواء الطلق اليوم تجددك."],
+        "الجدي": ["انضباطك اليوم يقودك للنجاح، لكن جسدك يطلب راحة متعمدة.", "ارفع وتيرة العناية بنفسك، فالراحة استثمار لا رفاهية."],
+        "الدلو": ["عقلك المبتكر يحتاج مساحة صافية، فقلل الضجيج الذهني.", "افتح نافذة وخذ أنفاساً عميقة، فجسدك يدعم أفكارك."],
+        "الحوت": ["قلبك يتجاوب مع الهدوء، فامنح نفسك لحظات تأمل.", "الماء والصمت دواؤك اليوم."],
     },
     "gold": {
-        "الحمل": [
-            "قلبك يميل نحو صدق واضح اليوم، ولا تخف من خطوة عاطفية جسورة.",
-            "النصيب مع الشجعان، ومبادرتك اليوم تفتح باباً للاستقرار."
-        ],
-        "الثور": [
-            "استقرار مالي أو مهني قادم، وما زرعته بصبر أثمر عن قريب.",
-            "في العاطفة، الصدق البسيط أفضل من محاولات إرضاء متعبة."
-        ],
-        "الجوزاء": [
-            "حديث صادق اليوم يفتح باباً مغلقاً منذ مدة، فلا تخف من قول ما تشعر به.",
-            "فرصة مهنية أو مالية قريبة تحتاج تجهيزاً لا تردداً."
-        ],
-        "السرطان": [
-            "نصيبك يميل لمن يشبه طموحك وهدوءك، فلا تستعجل فالوقت معك.",
-            "الوضوح العاطفي اليوم يختصر عليك أشهراً من الغموض."
-        ],
-        "الأسد": [
-            "بوابة قريبة تُفتح لاختيار كنت تنتظره، ووقتك الآن مناسب.",
-            "في العمل، الظهور بصدق واضح أفضل من محاولات إرضاء متعبة."
-        ],
-        "العذراء": [
-            "خطوة مهنية أو مالية تأخذ وضعها الصحيح قريباً، فراجع أوراقك وجهز نفسك.",
-            "الانضباط اليوم ثمن مستقبل مستقر."
-        ],
-        "الميزان": [
-            "فرصة تنتظر إشارة منك، والمبادرة الهادئة أفضل من الانتظار الطويل.",
-            "الاستقرار العاطفي والمادي قادم، فلا تستعجل النتيجة."
-        ],
-        "العقرب": [
-            "خطوة كنت تتجنبها أصبحت أكثر أماناً، فافتح لها باباً.",
-            "نصيبك في لحظة صراحة، لا في صمت طويل."
-        ],
-        "القوس": [
-            "تغيير مكان أو مسار جديد يحمل لك حظاً أنقى مما كنت تتوقع.",
-            "فرصة بعيدة تبدو الآن أقرب من أي وقت."
-        ],
-        "الجدي": [
-            "خطوة مهنية أو مالية تأخذ وضعها الصحيح، فراجع أوراقك بعناية.",
-            "استقرار قادم يبدأ بترتيب صغير في أوراقك المالية."
-        ],
-        "الدلو": [
-            "طريقك يلتقي بفرصة كانت تبدو بعيدة، واللقاء القريب يحمل مفتاحاً مهماً.",
-            "نصيبك في ابتكار طريقك الخاص لا في تقليد غيرك."
-        ],
-        "الحوت": [
-            "حديث صادق يفتح باباً عاطفياً أو مهنياً كان مغلقاً.",
-            "نصيبك قريب، لكنه يحتاج خطوة واحدة واضحة منك."
-        ],
+        "الحمل": ["قلبك يميل نحو صدق واضح اليوم، ولا تخف من خطوة عاطفية جسورة.", "النصيب مع الشجعان، ومبادرتك اليوم تفتح باباً للاستقرار."],
+        "الثور": ["استقرار مالي أو مهني قادم، وما زرعته بصبر أثمر عن قريب.", "في العاطفة، الصدق البسيط أفضل من محاولات إرضاء متعبة."],
+        "الجوزاء": ["حديث صادق اليوم يفتح باباً مغلقاً منذ مدة، فلا تخف من قول ما تشعر به.", "فرصة مهنية أو مالية قريبة تحتاج تجهيزاً لا تردداً."],
+        "السرطان": ["نصيبك يميل لمن يشبه طموحك وهدوءك، فلا تستعجل فالوقت معك.", "الوضوح العاطفي اليوم يختصر عليك أشهراً من الغموض."],
+        "الأسد": ["بوابة قريبة تُفتح لاختيار كنت تنتظره، ووقتك الآن مناسب.", "في العمل، الظهور بصدق واضح أفضل من محاولات إرضاء متعبة."],
+        "العذراء": ["خطوة مهنية أو مالية تأخذ وضعها الصحيح قريباً، فراجع أوراقك وجهز نفسك.", "الانضباط اليوم ثمن مستقبل مستقر."],
+        "الميزان": ["فرصة تنتظر إشارة منك، والمبادرة الهادئة أفضل من الانتظار الطويل.", "الاستقرار العاطفي والمادي قادم، فلا تستعجل النتيجة."],
+        "العقرب": ["خطوة كنت تتجنبها أصبحت أكثر أماناً، فافتح لها باباً.", "نصيبك في لحظة صراحة، لا في صمت طويل."],
+        "القوس": ["تغيير مكان أو مسار جديد يحمل لك حظاً أنقى مما كنت تتوقع.", "فرصة بعيدة تبدو الآن أقرب من أي وقت."],
+        "الجدي": ["خطوة مهنية أو مالية تأخذ وضعها الصحيح، فراجع أوراقك بعناية.", "استقرار قادم يبدأ بترتيب صغير في أوراقك المالية."],
+        "الدلو": ["طريقك يلتقي بفرصة كانت تبدو بعيدة، واللقاء القريب يحمل مفتاحاً مهماً.", "نصيبك في ابتكار طريقك الخاص لا في تقليد غيرك."],
+        "الحوت": ["حديث صادق يفتح باباً عاطفياً أو مهنياً كان مغلقاً.", "نصيبك قريب، لكنه يحتاج خطوة واحدة واضحة منك."],
     },
     "legend": {
         "الحمل": [
@@ -302,47 +195,16 @@ ZODIAC_FORTUNES = {
 }
 
 STYLES = {
-    "royal": [
-        "في مجلسك يا {user}، تُقرأ الأوراق بهدوء:",
-        "لحضورك يا {user} هيبة خاصة، وهذه خلاصة الطالع:",
-        "على بساط الكشف يا {user}، تظهر الإشارة التالية:",
-    ],
-    "mystic": [
-        "همس الطالع يا {user} يقول:",
-        "بين السطور يا {user}، تلمع إشارة خفية:",
-        "الستر ينجلي قليلاً يا {user} ليكشف:",
-    ],
-    "poetic": [
-        "كضوء الفجر على النوافذ يا {user}، يصل الكشف:",
-        "كأن النسيم يحمل رسالة خاصة يا {user}:",
-        "في دفتر الأيام يا {user}، سطر جديد ينتظرك:",
-    ],
-    "warm": [
-        "اسمعها من القلب يا {user}،",
-        "بكل هدوء وثقة يا {user}،",
-        "رسالة قريبة لك يا {user}:",
-    ],
-    "epic": [
-        "خطوتك القادمة يا {user} ليست عادية:",
-        "في مسارك الكبير يا {user}، تبدأ محطة مفصلية:",
-        "أمامك لحظة تستحق الوقوف يا {user}:",
-    ],
-    "calm": [
-        "خذ نفساً عميقاً يا {user}،",
-        "في صمت اللحظة يا {user}، يتضح التالي:",
-        "بهدوء العارفين يا {user}،",
-    ],
-    "practical": [
-        "خلاصة طالعك يا {user} باختصار:",
-        "المفيد لك اليوم يا {user}:",
-        "قرار اليوم يختصر عليك الطريق يا {user}:",
-    ],
+    "royal": ["في مجلسك يا {user}، تُقرأ الأوراق بهدوء:", "لحضورك يا {user} هيبة خاصة، وهذه خلاصة الطالع:", "على بساط الكشف يا {user}، تظهر الإشارة التالية:"],
+    "mystic": ["همس الطالع يا {user} يقول:", "بين السطور يا {user}، تلمع إشارة خفية:", "الستر ينجلي قليلاً يا {user} ليكشف:"],
+    "poetic": ["كضوء الفجر على النوافذ يا {user}، يصل الكشف:", "كأن النسيم يحمل رسالة خاصة يا {user}:", "في دفتر الأيام يا {user}، سطر جديد ينتظرك:"],
+    "warm": ["اسمعها من القلب يا {user}،", "بكل هدوء وثقة يا {user}،", "رسالة قريبة لك يا {user}:"],
+    "epic": ["خطوتك القادمة يا {user} ليست عادية:", "في مسارك الكبير يا {user}، تبدأ محطة مفصلية:", "أمامك لحظة تستحق الوقوف يا {user}:"],
+    "calm": ["خذ نفساً عميقاً يا {user}،", "في صمت اللحظة يا {user}، يتضح التالي:", "بهدوء العارفين يا {user}،"],
+    "practical": ["خلاصة طالعك يا {user} باختصار:", "المفيد لك اليوم يا {user}:", "قرار اليوم يختصر عليك الطريق يا {user}:"],
 }
 
-STYLE_NAMES = {
-    "royal": "ملكي فخم", "mystic": "غامض عرّافي", "poetic": "شاعري",
-    "warm": "ناصح دافئ", "epic": "ملحمي واثق", "calm": "هادئ روحاني", "practical": "عملي مباشر",
-}
+STYLE_NAMES = {"royal": "ملكي فخم", "mystic": "غامض عرّافي", "poetic": "شاعري", "warm": "ناصح دافئ", "epic": "ملحمي واثق", "calm": "هادئ روحاني", "practical": "عملي مباشر"}
 
 TIER_RULES = {
     "blue": "تتكلم حصراً عن الحظ اليومي والأحداث القريبة والرسائل والفرص الصغيرة.",
@@ -518,6 +380,14 @@ FORTUNE_BANK = {
     },
 }
 
+LEGEND_EXTRAS = [
+    "اعلم أن مرحلة الصعود لا تحتاج ضجيجاً، بل تحتاج ثباتاً هادئاً وإيماناً بما بنيته من سنين.",
+    "الناس تشعر بثقل حضورك قبل أن تتكلم، فاستثمر هيبتك في فتح الأبواب التي كانت موصدة.",
+    "القرار الذي تتهيب منه ليس بعيداً، بل أصبح أقرب للصواب مما تظن حين تنظر إليه بهدوء.",
+    "ثمار سنواتك ليست وليدة الحظ، بل وليدة صبر لا يعرفه إلا القليلون.",
+    "المفصل في حياتك ليس ما تقوله، بل ما تستمر فيه بصمت حين يتشتت الآخرون.",
+]
+
 CLOSINGS = [
     "والنتيجة بيدك، فاختر خطوتك بهدوء.",
     "ثق بما يبدأ الآن، فهو بداية صحيحة.",
@@ -562,47 +432,30 @@ GEN_SEM = asyncio.Semaphore(3)
 
 
 def zodiac_from_date(month: int, day: int) -> str:
-    if (month == 3 and day >= 21) or (month == 4 and day <= 19):
-        return "الحمل"
-    if (month == 4 and day >= 20) or (month == 5 and day <= 20):
-        return "الثور"
-    if (month == 5 and day >= 21) or (month == 6 and day <= 20):
-        return "الجوزاء"
-    if (month == 6 and day >= 21) or (month == 7 and day <= 22):
-        return "السرطان"
-    if (month == 7 and day >= 23) or (month == 8 and day <= 22):
-        return "الأسد"
-    if (month == 8 and day >= 23) or (month == 9 and day <= 22):
-        return "العذراء"
-    if (month == 9 and day >= 23) or (month == 10 and day <= 22):
-        return "الميزان"
-    if (month == 10 and day >= 23) or (month == 11 and day <= 21):
-        return "العقرب"
-    if (month == 11 and day >= 22) or (month == 12 and day <= 21):
-        return "القوس"
-    if (month == 12 and day >= 22) or (month == 1 and day <= 19):
-        return "الجدي"
-    if (month == 1 and day >= 20) or (month == 2 and day <= 18):
-        return "الدلو"
-    if (month == 2 and day >= 19) or (month == 3 and day <= 20):
-        return "الحوت"
+    if (month == 3 and day >= 21) or (month == 4 and day <= 19): return "الحمل"
+    if (month == 4 and day >= 20) or (month == 5 and day <= 20): return "الثور"
+    if (month == 5 and day >= 21) or (month == 6 and day <= 20): return "الجوزاء"
+    if (month == 6 and day >= 21) or (month == 7 and day <= 22): return "السرطان"
+    if (month == 7 and day >= 23) or (month == 8 and day <= 22): return "الأسد"
+    if (month == 8 and day >= 23) or (month == 9 and day <= 22): return "العذراء"
+    if (month == 9 and day >= 23) or (month == 10 and day <= 22): return "الميزان"
+    if (month == 10 and day >= 23) or (month == 11 and day <= 21): return "العقرب"
+    if (month == 11 and day >= 22) or (month == 12 and day <= 21): return "القوس"
+    if (month == 12 and day >= 22) or (month == 1 and day <= 19): return "الجدي"
+    if (month == 1 and day >= 20) or (month == 2 and day <= 18): return "الدلو"
+    if (month == 2 and day >= 19) or (month == 3 and day <= 20): return "الحوت"
     return ""
 
 
 def detect_zodiac(text: str) -> str:
     t = (text or "").strip()
-    if not t:
-        return ""
+    if not t: return ""
     low = t.lower()
-
-    # 1) اسم البرج فقط ككلمة مستقلة
     for sign, aliases in ZODIAC_ALIASES.items():
         for alias in aliases:
             pattern = rf"(?<![\u0600-\u06FFa-zA-Z]){re.escape(alias)}(?![\u0600-\u06FFa-zA-Z])"
             if re.search(pattern, low, flags=re.IGNORECASE):
                 return sign
-
-    # 2) شهر + يوم
     month = 0
     for mname, mnum in ARABIC_MONTHS.items():
         if mname in low or mname in t:
@@ -614,55 +467,39 @@ def detect_zodiac(text: str) -> str:
             v = int(n)
             if 1 <= v <= 31:
                 return zodiac_from_date(month, v)
-
-    # 3) تاريخ رقمي 15/4 أو 15-4 أو 15.4
     m = re.search(r"(\d{1,2})\s*[/\-.]\s*(\d{1,2})", t)
     if m:
         a, b = int(m.group(1)), int(m.group(2))
-        if 1 <= a <= 31 and 1 <= b <= 12:
-            return zodiac_from_date(b, a)
-        if 1 <= b <= 31 and 1 <= a <= 12:
-            return zodiac_from_date(a, b)
-
+        if 1 <= a <= 31 and 1 <= b <= 12: return zodiac_from_date(b, a)
+        if 1 <= b <= 31 and 1 <= a <= 12: return zodiac_from_date(a, b)
     return ""
 
 
 def resolve_tier(gift_name: str, diamonds: int = 0) -> str:
-    name = (gift_name or "").strip().lower()
-    if name in GIFT_TIERS:
-        return GIFT_TIERS[name]
-    if any(k in name for k in ("galaxy", "lion", "car", "universe")):
+    # الأسعار الجديدة
+    if diamonds >= 5000:
         return "legend"
-    if any(k in name for k in ("crown", "heart", "hug", "love", "donut")):
+    if diamonds >= 1000:
         return "gold"
-    if any(k in name for k in ("banana", "pepper", "chili", "ice", "perfume")):
+    if diamonds >= 500:
         return "purple"
-    if "rose" in name or "tiktok" in name or "finger" in name:
+    if diamonds >= 200:
         return "blue"
-    if diamonds >= 300:
-        return "legend"
-    if diamonds >= 20:
-        return "gold"
-    if diamonds >= 8:
-        return "purple"
-    return "blue"
+    return ""  # أقل من 200 ما يفتح بطاقة
 
 
 def resolve_gift_icon(gift_name: str, tier: str = "blue") -> str:
     name = (gift_name or "").strip().lower()
-    if name in GIFT_ICONS:
-        return GIFT_ICONS[name]
+    if name in GIFT_ICONS: return GIFT_ICONS[name]
     for k, v in GIFT_ICONS.items():
-        if k in name:
-            return v
+        if k in name: return v
     return {"blue": "🔮", "purple": "🌿", "gold": "👑", "legend": "🌟"}.get(tier, "🎁")
 
 
 def detect_focus(text: str) -> str:
     t = (text or "").lower()
     for k, v in FOCUS_MAP.items():
-        if k in t:
-            return v
+        if k in t: return v
     return ""
 
 
@@ -672,8 +509,7 @@ def clean_fortune(text: str, max_len: int = 300) -> str:
     t = re.sub(r"[0-9٠-٩%]+", "", t)
     t = re.sub(r"(🔢|🎨|⚡|💎|\|)", " ", t)
     t = re.sub(r"\s+", " ", t).strip().strip('"\'«»“”`')
-    if len(t) > max_len:
-        t = t[:max_len].rsplit(" ", 1)[0]
+    if len(t) > max_len: t = t[:max_len].rsplit(" ", 1)[0]
     return t
 
 
@@ -683,15 +519,13 @@ def clean_tts_text(text: str) -> str:
     t = re.sub(r"(🔢|🎨|⚡|💎|\|)", " ", t)
     t = re.sub(r"[^\u0600-\u06FFa-zA-Z\s،.!؟:؛\-]", " ", t)
     t = re.sub(r"\s+", " ", t).strip()
-    return t[:700]
+    return t[:1500]
 
 
 def pick_fresh(items, global_hist, user_hist, fallback_hist):
     candidates = [x for x in items if x not in global_hist and x not in user_hist]
-    if not candidates:
-        candidates = [x for x in items if x not in user_hist]
-    if not candidates:
-        candidates = list(items)
+    if not candidates: candidates = [x for x in items if x not in user_hist]
+    if not candidates: candidates = list(items)
     choice = random.choice(candidates)
     global_hist.append(choice)
     fallback_hist.append(choice)
@@ -701,28 +535,26 @@ def pick_fresh(items, global_hist, user_hist, fallback_hist):
 def compose_local_fortune(tier: str, user: str, handle: str, focus: str = "", zodiac: str = ""):
     bank = FORTUNE_BANK.get(tier) or FORTUNE_BANK["blue"]
     user_cores = user_recent_cores.setdefault(user, deque(maxlen=3))
-
     style_options = [s for s in STYLES.keys() if s != last_style_per_user.get(user)]
     style = random.choice(style_options or list(STYLES.keys()))
     last_style_per_user[user] = style
-
     opening = random.choice(STYLES[style]).format(user=user or "صاحب الكشف")
     closing = random.choice(CLOSINGS)
 
     if zodiac and zodiac in ZODIAC_FORTUNES.get(tier, {}):
         z_msgs = ZODIAC_FORTUNES[tier][zodiac]
-        z_core = random.choice([m for m in z_msgs if m not in user_cores] or z_msgs)
-        user_cores.append(z_core)
-
         if tier == "legend":
+            z_core = " ".join(random.sample(z_msgs, min(2, len(z_msgs))))
+            extra_leg = random.choice(LEGEND_EXTRAS)
             advice = random.choice(bank["advices"])
-            fortune = clean_fortune(f"{opening} {z_core} {advice} {closing}", max_len=600)
+            fortune = clean_fortune(f"{opening} {z_core} {extra_leg} {advice} {closing}", max_len=950)
             cat = f"الكشف الملكي — {zodiac} {ZODIAC_SYMBOLS.get(zodiac,'')}"
         else:
+            z_core = random.choice([m for m in z_msgs if m not in user_cores] or z_msgs)
+            user_cores.append(z_core)
             advice = pick_fresh(bank["advices"], global_recent_advices, user_cores, user_cores)
             fortune = clean_fortune(f"{opening} {z_core} {advice} {closing}", max_len=420)
             cat = bank["category"]
-
         user_recent_texts.setdefault(user, deque(maxlen=5)).append(fortune)
         global_recent_texts.append(fortune)
         return cat, fortune, style, zodiac
@@ -733,16 +565,16 @@ def compose_local_fortune(tier: str, user: str, handle: str, focus: str = "", zo
 
     if tier == "legend":
         second_core = pick_fresh(bank["cores"], global_recent_cores, user_cores, user_cores)
-        raw_fortune = f"{opening} {core} {second_core} {detail} {advice} {closing}"
-        max_len = 600
+        extra_leg = random.choice(LEGEND_EXTRAS)
+        raw_fortune = f"{opening} {core} {second_core} {detail} {advice} {extra_leg} {closing}"
+        max_len = 950
     else:
         extra = ""
         if focus:
             extra = f" وما يشغلك بخصوص {focus} يستحق نظرة أعمق."
         elif user_comments.get(user):
             last_c = clean_fortune(user_comments[user][-1])[:24]
-            if last_c:
-                extra = f" وكلامك «{last_c}» يحمل إشارة واضحة."
+            if last_c: extra = f" وكلامك «{last_c}» يحمل إشارة واضحة."
         raw_fortune = f"{opening} {core} {detail} {advice} {extra} {closing}"
         max_len = 420
 
@@ -753,77 +585,32 @@ def compose_local_fortune(tier: str, user: str, handle: str, focus: str = "", zo
 
 
 def call_gen_service(messages, max_tokens: int = 240):
-    payload = json.dumps({
-        "model": GEN_ENGINE,
-        "messages": messages,
-        "temperature": 1.0,
-        "max_tokens": max_tokens,
-    }, ensure_ascii=False).encode("utf-8")
-
-    req = urllib.request.Request(
-        GEN_URL,
-        data=payload,
-        headers={
-            "Content-Type": "application/json",
-            "Authorization": f"Bearer {GEN_API_KEY}",
-            "User-Agent": "NovaCardsLive/1.0",
-        },
-        method="POST",
-    )
+    payload = json.dumps({"model": GEN_ENGINE, "messages": messages, "temperature": 1.0, "max_tokens": max_tokens}, ensure_ascii=False).encode("utf-8")
+    req = urllib.request.Request(GEN_URL, data=payload, headers={"Content-Type": "application/json", "Authorization": f"Bearer {GEN_API_KEY}", "User-Agent": "NovaCardsLive/1.0"}, method="POST")
     with urllib.request.urlopen(req, timeout=GEN_TIMEOUT) as resp:
         body = resp.read().decode("utf-8", "ignore")
     obj = json.loads(body)
     choices = obj.get("choices") or []
-    if not choices:
-        return ""
-    msg = choices[0].get("message") or {}
-    return msg.get("content") or ""
+    if not choices: return ""
+    return (choices[0].get("message") or {}).get("content") or ""
 
 
-async def generate_ai_fortune(tier: str, user: str, handle: str, gift_name: str, count: int,
-                              diamonds: int, entry: dict, rank: int, follow_role: str,
-                              focus: str, style: str, prev_list: list, zodiac: str = ""):
-    if not GEN_API_KEY:
-        return None, None
-
+async def generate_ai_fortune(tier, user, handle, gift_name, count, diamonds, entry, rank, follow_role, focus, style, prev_list, zodiac=""):
+    if not GEN_API_KEY: return None, None
     category = (FORTUNE_BANK.get(tier) or FORTUNE_BANK["blue"])["category"]
     is_legend = (tier == "legend")
-    max_len = 480 if is_legend else 320
-    min_len = 160 if is_legend else 40
-    max_tokens = 400 if is_legend else 260
-
-    context = {
-        "اسم_المشاهد": user,
-        "اليوزر": handle or user,
-        "الهدية": gift_name,
-        "دياموندات": diamonds,
-        "ترتيبه": rank,
-        "برج_المشاهد": zodiac or "غير معروف",
-        "آخر_تعليقاته": list(user_comments.get(user, []))[-3:],
-        "نوع_البطاقة": category,
-        "قاعدة_موضوع_البطاقة": TIER_RULES.get(tier, ""),
-        "كشوف_سابقة_لا_تكررها": prev_list[-5:],
-    }
+    max_len = 880 if is_legend else 320
+    min_len = 350 if is_legend else 40
+    max_tokens = 650 if is_legend else 260
+    context = {"اسم_المشاهد": user, "اليوزر": handle or user, "الهدية": gift_name, "دياموندات": diamonds, "ترتيبه": rank, "برج_المشاهد": zodiac or "غير معروف", "آخر_تعليقاته": list(user_comments.get(user, []))[-3:], "نوع_البطاقة": category, "قاعدة_موضوع_البطاقة": TIER_RULES.get(tier, ""), "كشوف_سابقة_لا_تكررها": prev_list[-5:]}
     guide = (
         "أنت كاتب نصوص كشف طالع وتاروت راقٍ وفخم لبث تيك توك. "
-        + (
-            "اكتب كشفاً ملكياً عميقاً من أربع إلى خمس جمل بالعربية الفصحى الراقية (بحد أقصى 430 حرف). "
-            if is_legend else
-            "اكتب ثلاث جمل بالعربية الفصحى الراقية (بحد أقصى 260 حرف). "
-        )
-        + "إذا كان برج المشاهد معروفاً اجعل الكشف مخصصاً له بالاسم. "
-        "ممنوع ذكر الأرقام والنسب المئوية أو الإيموجي أو الكلام الطفولي. "
-        "لا تشخيص طبي ولا وعود مالية مؤكدة. اكتب النص فقط بدون عناوين."
+        + ("اكتب كشفاً ملكياً عميقاً من ست إلى ثماني جمل بالعربية الفصحى الراقية (بحد أقصى 780 حرف) يتناول مسار حياة صاحب الهدية، تحولاته الداخلية، صبره، مكانته القادمة، والقرار المصيري المنتظر. " if is_legend else "اكتب ثلاث جمل بالعربية الفصحى الراقية (بحد أقصى 260 حرف). ")
+        + "إذا كان برج المشاهد معروفاً اجعل الكشف مخصصاً له بالاسم. ممنوع ذكر الأرقام والنسب المئوية أو الإيموجي أو الكلام الطفولي. لا تشخيص طبي ولا وعود مالية مؤكدة. اكتب النص فقط بدون عناوين."
     )
     try:
         async with GEN_SEM:
-            raw = await asyncio.wait_for(
-                asyncio.to_thread(call_gen_service, [
-                    {"role": "system", "content": guide},
-                    {"role": "user", "content": json.dumps(context, ensure_ascii=False)},
-                ], max_tokens),
-                timeout=GEN_TIMEOUT + 1.0,
-            )
+            raw = await asyncio.wait_for(asyncio.to_thread(call_gen_service, [{"role": "system", "content": guide}, {"role": "user", "content": json.dumps(context, ensure_ascii=False)}], max_tokens), timeout=GEN_TIMEOUT + 1.0)
         candidate = clean_fortune(raw, max_len=max_len)
         if candidate and len(candidate) >= min_len and candidate not in prev_list and candidate not in global_recent_texts:
             global_recent_texts.append(candidate)
@@ -835,14 +622,12 @@ async def generate_ai_fortune(tier: str, user: str, handle: str, gift_name: str,
 
 
 def update_leaderboard(user, avatar, diamonds, count=1):
-    if not user:
-        return None
+    if not user: return None
     entry = leaderboard.get(user)
     if not entry:
         entry = {"user": user, "avatar": avatar or "", "diamonds": 0, "gifts": 0}
         leaderboard[user] = entry
-    if avatar and not entry["avatar"]:
-        entry["avatar"] = avatar
+    if avatar and not entry["avatar"]: entry["avatar"] = avatar
     entry["diamonds"] += max(0, diamonds) * max(1, count)
     entry["gifts"] += max(1, count)
     return entry
@@ -854,18 +639,15 @@ def get_top_leaderboard(limit=5):
 
 def get_user_rank(user: str) -> int:
     for i, item in enumerate(get_top_leaderboard(limit=999), 1):
-        if item.get("user") == user:
-            return i
+        if item.get("user") == user: return i
     return 0
 
 
 def record_comment(user: str, text: str):
-    if not user or not text:
-        return ""
+    if not user or not text: return ""
     user_comments.setdefault(user, deque(maxlen=4)).append(text[:120])
     focus = detect_focus(text)
-    if focus:
-        user_focus[user] = focus
+    if focus: user_focus[user] = focus
     z = detect_zodiac(text)
     if z and user_zodiac.get(user) != z:
         user_zodiac[user] = z
@@ -877,37 +659,23 @@ async def broadcast(data):
     payload = json.dumps(data, ensure_ascii=False)
     dead = []
     for ws in list(clients):
-        try:
-            await ws.send_text(payload)
-        except Exception:
-            dead.append(ws)
-    for ws in dead:
-        clients.discard(ws)
+        try: await ws.send_text(payload)
+        except Exception: dead.append(ws)
+    for ws in dead: clients.discard(ws)
 
 
 async def push_event(data):
     global event_counter
     event_counter += 1
-    item = dict(data)
-    item["id"] = event_counter
-    item["ts"] = time.time()
+    item = dict(data); item["id"] = event_counter; item["ts"] = time.time()
     events_log.append(item)
-    if len(events_log) > 200:
-        del events_log[:-200]
+    if len(events_log) > 200: del events_log[:-200]
     await broadcast(item)
     return item
 
 
 async def broadcast_status():
-    await push_event({
-        "type": "status",
-        "username": ACTIVE_USERNAME,
-        "state": live_state,
-        "connected": live_state == "connected",
-        "error": last_error,
-        "gen_ready": bool(GEN_API_KEY),
-        "tts_ready": bool(edge_tts),
-    })
+    await push_event({"type": "status", "username": ACTIVE_USERNAME, "state": live_state, "connected": live_state == "connected", "error": last_error, "gen_ready": bool(GEN_API_KEY), "tts_ready": bool(edge_tts)})
 
 
 def make_client(username):
@@ -916,36 +684,35 @@ def make_client(username):
     @c.on(ConnectEvent)
     async def on_connect(event: ConnectEvent):
         global live_state, last_error
-        live_state = "connected"
-        last_error = ""
+        live_state = "connected"; last_error = ""
         print(f"[LIVE] Connected @{event.unique_id}", flush=True)
         await push_event({"type": "connect", "user": event.unique_id})
         await broadcast_status()
 
     @c.on(GiftEvent)
     async def on_gift(event: GiftEvent):
-        # تجاهل تحديثات الكومبو الوسيطة فقط، مع إبقاء الهدايا الفردية
         if event.gift.streakable and event.streaking and (event.repeat_count or 1) > 1:
             return
 
         name = event.gift.name or ""
         diamonds = event.gift.diamond_count or GIFT_DIAMONDS.get(name.lower(), 10)
         tier = resolve_tier(name, diamonds)
-        gift_icon = resolve_gift_icon(name, tier)
+        if not tier:
+            print(f"[GIFT] ignored (below 200): {event.user.nickname} -> {name} ({diamonds}💎)", flush=True)
+            return
 
+        gift_icon = resolve_gift_icon(name, tier)
         avatar = ""
         try:
             if event.user.avatar_thumb and event.user.avatar_thumb.url_list:
                 avatar = event.user.avatar_thumb.url_list[0]
-        except Exception:
-            pass
-
+        except Exception: pass
         count = event.repeat_count or 1
         handle = getattr(event.user, "unique_id", "") or ""
         follow_role = str(getattr(event.user, "follow_role", "") or "")
         zodiac = user_zodiac.get(event.user.nickname, "")
 
-        print(f"[GIFT] {event.user.nickname} ({zodiac or '-'}) {gift_icon} -> {name} x{count} => {tier}", flush=True)
+        print(f"[GIFT] {event.user.nickname} ({zodiac or '-'}) {gift_icon} -> {name} x{count} ({diamonds}💎) => {tier}", flush=True)
 
         entry = update_leaderboard(event.user.nickname, avatar, diamonds, count)
         rank = get_user_rank(event.user.nickname)
@@ -955,50 +722,26 @@ def make_client(username):
         category, fortune, style, used_zodiac = compose_local_fortune(tier, event.user.nickname, handle, focus, zodiac)
 
         ev = await push_event({
-            "type": "gift",
-            "user": event.user.nickname,
-            "handle": handle,
-            "avatar": avatar,
-            "gift": name,
-            "gift_icon": gift_icon,
-            "count": count,
-            "diamonds": diamonds * count,
-            "tier": tier,
-            "category": category,
-            "fortune": fortune,
+            "type": "gift", "user": event.user.nickname, "handle": handle, "avatar": avatar,
+            "gift": name, "gift_icon": gift_icon, "count": count, "diamonds": diamonds * count,
+            "tier": tier, "category": category, "fortune": fortune,
             "style": STYLE_NAMES.get(style, "") if style else "",
-            "zodiac": used_zodiac,
-            "zodiac_symbol": ZODIAC_SYMBOLS.get(used_zodiac, ""),
+            "zodiac": used_zodiac, "zodiac_symbol": ZODIAC_SYMBOLS.get(used_zodiac, ""),
         })
         base_id = ev["id"]
         await push_event({"type": "leaderboard", "top": get_top_leaderboard()})
 
         async def ai_upgrade():
-            if not GEN_API_KEY:
-                return
-            new_cat, new_fort = await generate_ai_fortune(
-                tier, event.user.nickname, handle, name, count,
-                diamonds * count, entry or {}, rank, follow_role, focus, style or "", prev_list, zodiac
-            )
+            if not GEN_API_KEY: return
+            new_cat, new_fort = await generate_ai_fortune(tier, event.user.nickname, handle, name, count, diamonds * count, entry or {}, rank, follow_role, focus, style or "", prev_list, zodiac)
             if new_fort and new_fort != fortune:
                 await push_event({
-                    "type": "gift",
-                    "base_id": base_id,
-                    "user": event.user.nickname,
-                    "handle": handle,
-                    "avatar": avatar,
-                    "gift": name,
-                    "gift_icon": gift_icon,
-                    "count": count,
-                    "tier": tier,
-                    "category": new_cat or category,
-                    "fortune": new_fort,
+                    "type": "gift", "base_id": base_id, "user": event.user.nickname, "handle": handle,
+                    "avatar": avatar, "gift": name, "gift_icon": gift_icon, "count": count, "tier": tier,
+                    "category": new_cat or category, "fortune": new_fort,
                     "style": STYLE_NAMES.get(style, "") if style else "",
-                    "zodiac": used_zodiac,
-                    "zodiac_symbol": ZODIAC_SYMBOLS.get(used_zodiac, ""),
-                    "upgrade": True,
+                    "zodiac": used_zodiac, "zodiac_symbol": ZODIAC_SYMBOLS.get(used_zodiac, ""), "upgrade": True,
                 })
-
         asyncio.create_task(ai_upgrade())
 
     @c.on(CommentEvent)
@@ -1006,12 +749,7 @@ def make_client(username):
         z = record_comment(event.user.nickname, event.comment)
         await push_event({"type": "comment", "user": event.user.nickname, "text": event.comment})
         if z:
-            await push_event({
-                "type": "zodiac_set",
-                "user": event.user.nickname,
-                "zodiac": z,
-                "symbol": ZODIAC_SYMBOLS.get(z, "🔮"),
-            })
+            await push_event({"type": "zodiac_set", "user": event.user.nickname, "zodiac": z, "symbol": ZODIAC_SYMBOLS.get(z, "🔮")})
 
     return c
 
@@ -1020,17 +758,14 @@ async def run_live_client(c):
     global live_state, last_error
     while True:
         try:
-            live_state = "connecting"
-            last_error = ""
+            live_state = "connecting"; last_error = ""
             await broadcast_status()
             print(f"[LIVE] Connecting @{ACTIVE_USERNAME} ...", flush=True)
             await c.start()
         except asyncio.CancelledError:
-            live_state = "idle"
-            raise
+            live_state = "idle"; raise
         except Exception as e:
-            live_state = "error"
-            last_error = str(e)[:180]
+            live_state = "error"; last_error = str(e)[:180]
             print(f"[LIVE] Error: {e}", flush=True)
             await broadcast_status()
         await asyncio.sleep(4)
@@ -1042,33 +777,21 @@ async def switch_username(new_username: str):
     if "tiktok.com/@" in raw:
         raw = raw.split("@")[-1].split("/")[0].split("?")[0]
     clean = raw.lstrip("@").strip()
-    if not clean:
-        return {"ok": False, "error": "اكتب اسم يوزر تيك توك أول"}
-
-    if live_task and not live_task.done():
-        live_task.cancel()
+    if not clean: return {"ok": False, "error": "اكتب اسم يوزر تيك توك أول"}
+    if live_task and not live_task.done(): live_task.cancel()
     live_task = None
-
     old_client = live_client
     if old_client:
         async def _close_old(cl):
             try:
-                if hasattr(cl, "disconnect"):
-                    await asyncio.wait_for(cl.disconnect(), timeout=1.5)
-            except Exception:
-                pass
+                if hasattr(cl, "disconnect"): await asyncio.wait_for(cl.disconnect(), timeout=1.5)
+            except Exception: pass
         asyncio.create_task(_close_old(old_client))
     live_client = None
-
-    ACTIVE_USERNAME = clean
-    live_state = "connecting"
-    last_error = ""
+    ACTIVE_USERNAME = clean; live_state = "connecting"; last_error = ""
     try:
-        with open("tiktok_username.txt", "w", encoding="utf-8") as f:
-            f.write(clean)
-    except Exception:
-        pass
-
+        with open("tiktok_username.txt", "w", encoding="utf-8") as f: f.write(clean)
+    except Exception: pass
     live_client = make_client(clean)
     live_task = asyncio.create_task(run_live_client(live_client))
     await broadcast_status()
@@ -1086,10 +809,8 @@ async def lifespan(app: FastAPI):
     yield
     if live_task:
         live_task.cancel()
-        try:
-            await live_task
-        except Exception:
-            pass
+        try: await live_task
+        except Exception: pass
 
 
 app = FastAPI(lifespan=lifespan)
@@ -1104,29 +825,12 @@ async def index():
 
 @app.get("/health")
 async def health():
-    return {
-        "status": "ok",
-        "username": ACTIVE_USERNAME or None,
-        "state": live_state,
-        "error": last_error,
-        "gen_ready": bool(GEN_API_KEY),
-        "tts_ready": bool(edge_tts),
-        "clients": len(clients),
-        "version": "v1014",
-    }
+    return {"status": "ok", "username": ACTIVE_USERNAME or None, "state": live_state, "error": last_error, "gen_ready": bool(GEN_API_KEY), "tts_ready": bool(edge_tts), "clients": len(clients), "version": "v1015"}
 
 
 @app.get("/api/config")
 async def api_config():
-    return {
-        "username": ACTIVE_USERNAME or "",
-        "state": live_state,
-        "error": last_error,
-        "gen_ready": bool(GEN_API_KEY),
-        "tts_ready": bool(edge_tts),
-        "last_id": event_counter,
-        "version": "v1014",
-    }
+    return {"username": ACTIVE_USERNAME or "", "state": live_state, "error": last_error, "gen_ready": bool(GEN_API_KEY), "tts_ready": bool(edge_tts), "last_id": event_counter, "version": "v1015"}
 
 
 @app.get("/api/tts")
@@ -1153,17 +857,7 @@ async def api_tts(text: str = Query(default=""), voice: str = Query(default="ar-
 @app.get("/api/poll")
 async def api_poll(since: int = 0):
     new_events = [e for e in events_log if e["id"] > since]
-    return {
-        "events": new_events,
-        "last_id": event_counter,
-        "top": get_top_leaderboard(),
-        "username": ACTIVE_USERNAME or "",
-        "state": live_state,
-        "error": last_error,
-        "gen_ready": bool(GEN_API_KEY),
-        "tts_ready": bool(edge_tts),
-        "version": "v1014",
-    }
+    return {"events": new_events, "last_id": event_counter, "top": get_top_leaderboard(), "username": ACTIVE_USERNAME or "", "state": live_state, "error": last_error, "gen_ready": bool(GEN_API_KEY), "tts_ready": bool(edge_tts), "version": "v1015"}
 
 
 @app.post("/api/set-user")
@@ -1187,104 +881,43 @@ async def websocket_endpoint(ws: WebSocket):
     clients.add(ws)
     try:
         await ws.send_text(json.dumps({"type": "leaderboard", "top": get_top_leaderboard()}, ensure_ascii=False))
-        await ws.send_text(json.dumps({
-            "type": "status",
-            "username": ACTIVE_USERNAME,
-            "state": live_state,
-            "connected": live_state == "connected",
-            "error": last_error,
-            "gen_ready": bool(GEN_API_KEY),
-            "tts_ready": bool(edge_tts),
-        }, ensure_ascii=False))
-        while True:
-            await ws.receive_text()
-    except WebSocketDisconnect:
-        clients.discard(ws)
-    except Exception:
-        clients.discard(ws)
+        await ws.send_text(json.dumps({"type": "status", "username": ACTIVE_USERNAME, "state": live_state, "connected": live_state == "connected", "error": last_error, "gen_ready": bool(GEN_API_KEY), "tts_ready": bool(edge_tts)}, ensure_ascii=False))
+        while True: await ws.receive_text()
+    except WebSocketDisconnect: clients.discard(ws)
+    except Exception: clients.discard(ws)
 
 
 @app.get("/test/card/{tier}")
-async def test_card(tier: str, user: str = "ضيف_اللايف", handle: str = "guest",
-                    focus: str = "", zodiac: str = ""):
+async def test_card(tier: str, user: str = "ضيف_اللايف", handle: str = "guest", focus: str = "", zodiac: str = ""):
     tier = tier if tier in FORTUNE_BANK else "blue"
-    diamonds = {"blue": 1, "purple": 10, "gold": 30, "legend": 500}.get(tier, 1)
+    diamonds = {"blue": 200, "purple": 500, "gold": 1000, "legend": 5000}.get(tier, 200)
     icon = {"blue": "🔮", "purple": "🌿", "gold": "👑", "legend": "🌟"}.get(tier, "🎁")
-
     entry = update_leaderboard(user, "", diamonds, 1)
     rank = get_user_rank(user)
-    if focus:
-        user_focus[user] = focus
-    if zodiac and zodiac in ZODIAC_SYMBOLS:
-        user_zodiac[user] = zodiac
-
+    if focus: user_focus[user] = focus
+    if zodiac and zodiac in ZODIAC_SYMBOLS: user_zodiac[user] = zodiac
     prev_list = list(user_recent_texts.get(user, []))
-    current_zodiac = user_zodiac.get(user, "")
-    category, fortune, style, used_zodiac = compose_local_fortune(
-        tier, user, handle, focus or user_focus.get(user, ""), current_zodiac
-    )
-
-    ev = await push_event({
-        "type": "gift",
-        "user": user,
-        "handle": handle,
-        "gift": icon,
-        "gift_icon": icon,
-        "count": 1,
-        "diamonds": diamonds,
-        "tier": tier,
-        "category": category,
-        "fortune": fortune,
-        "style": STYLE_NAMES.get(style, "") if style else "",
-        "zodiac": used_zodiac,
-        "zodiac_symbol": ZODIAC_SYMBOLS.get(used_zodiac, ""),
-    })
+    category, fortune, style, used_zodiac = compose_local_fortune(tier, user, handle, focus or user_focus.get(user, ""), user_zodiac.get(user, ""))
+    ev = await push_event({"type": "gift", "user": user, "handle": handle, "gift": icon, "gift_icon": icon, "count": 1, "diamonds": diamonds, "tier": tier, "category": category, "fortune": fortune, "style": STYLE_NAMES.get(style, "") if style else "", "zodiac": used_zodiac, "zodiac_symbol": ZODIAC_SYMBOLS.get(used_zodiac, "")})
     base_id = ev["id"]
     await push_event({"type": "leaderboard", "top": get_top_leaderboard()})
-
-    return {
-        "id": base_id,
-        "tier": tier,
-        "category": category,
-        "fortune": fortune,
-        "zodiac": used_zodiac,
-        "zodiac_symbol": ZODIAC_SYMBOLS.get(used_zodiac, ""),
-        "gift_icon": icon,
-        "gen_ready": bool(GEN_API_KEY),
-        "tts_ready": bool(edge_tts),
-    }
+    return {"id": base_id, "tier": tier, "category": category, "fortune": fortune, "zodiac": used_zodiac, "zodiac_symbol": ZODIAC_SYMBOLS.get(used_zodiac, ""), "gift_icon": icon, "gen_ready": bool(GEN_API_KEY), "tts_ready": bool(edge_tts)}
 
 
 @app.get("/test/comment")
 async def test_comment(text: str = "صحتي تعبانة شوي", user: str = "ضيف_اللايف"):
     z = record_comment(user, text)
     await push_event({"type": "comment", "user": user, "text": text})
-    if z:
-        await push_event({
-            "type": "zodiac_set",
-            "user": user,
-            "zodiac": z,
-            "symbol": ZODIAC_SYMBOLS.get(z, "🔮"),
-        })
+    if z: await push_event({"type": "zodiac_set", "user": user, "zodiac": z, "symbol": ZODIAC_SYMBOLS.get(z, "🔮")})
     return {"sent": text, "focus": user_focus.get(user, ""), "zodiac": user_zodiac.get(user, "")}
 
 
 @app.get("/test/reset")
 async def test_reset():
     global events_log, event_counter
-    leaderboard.clear()
-    global_recent_cores.clear()
-    global_recent_details.clear()
-    global_recent_advices.clear()
-    global_recent_texts.clear()
-    user_recent_texts.clear()
-    user_recent_cores.clear()
-    last_style_per_user.clear()
-    user_comments.clear()
-    user_focus.clear()
-    user_zodiac.clear()
-    events_log.clear()
-    event_counter = 0
+    leaderboard.clear(); global_recent_cores.clear(); global_recent_details.clear(); global_recent_advices.clear(); global_recent_texts.clear()
+    user_recent_texts.clear(); user_recent_cores.clear(); last_style_per_user.clear(); user_comments.clear(); user_focus.clear(); user_zodiac.clear()
+    events_log.clear(); event_counter = 0
     await broadcast({"type": "leaderboard", "top": []})
     return {"reset": True, "cleared_events": True}
 
