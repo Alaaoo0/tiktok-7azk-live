@@ -1,441 +1,737 @@
-import asyncio
-import json
-import os
-import random
-import time
-from contextlib import asynccontextmanager
-
-from dotenv import load_dotenv
-from fastapi import FastAPI, Query, WebSocket, WebSocketDisconnect
-from fastapi.responses import FileResponse, HTMLResponse
-from TikTokLive import TikTokLiveClient
-from TikTokLive.events import CommentEvent, ConnectEvent, GiftEvent
-
-load_dotenv()
-
-ACTIVE_USERNAME = os.getenv("TIKTOK_USERNAME", "nova_scrolls").strip().lstrip("@")
-if os.path.isfile("tiktok_username.txt"):
-    try:
-        saved = open("tiktok_username.txt", "r", encoding="utf-8").read().strip().lstrip("@")
-        if saved:
-            ACTIVE_USERNAME = saved
-    except Exception:
-        pass
-
-# ربط الهدايا بمستويات البطاقات
-GIFT_TIERS = {
-    # المستوى 1: الحظ السريع
-    "rose": "blue",
-    "tiktok": "blue",
-    "finger heart": "blue",
-    "ice cream": "blue",
-
-    # المستوى 2: الصحة والطاقة
-    "banana": "purple",
-    "hot pepper": "purple",
-    "pepper": "purple",
-    "chili": "purple",
-    "hand hearts": "purple",
-    "perfume": "purple",
-
-    # المستوى 3: النصيب والمستقبل
-    "donut": "gold",
-    "little crown": "gold",
-    "crown": "gold",
-    "heart": "gold",
-    "love you": "gold",
-    "hugs": "gold",
-    "kisses": "gold",
-
-    # المستوى 4: الكشف الشامل
-    "galaxy": "legend",
-    "universe": "legend",
-    "lion": "legend",
-    "sports car": "legend",
-    "friendship necklace": "legend",
-}
-
-GIFT_DIAMONDS = {
-    "rose": 1, "tiktok": 1, "finger heart": 5, "banana": 10,
-    "donut": 30, "little crown": 50, "hot pepper": 15, "pepper": 15,
-    "ice cream": 10, "hand hearts": 10, "heart": 20, "galaxy": 1000,
-    "lion": 500, "sports car": 700,
-}
-
-TIER_PRICES = {
-    "blue": "1 - 5 💎",
-    "purple": "10 - 15 💎",
-    "gold": "20 - 50 💎",
-    "legend": "500+ 💎",
-}
-
-# بنك الرسائل لكل بطاقة
-FORTUNE_BANK = {
-    "blue": {
-        "category": "الحظ اليومي",
-        "messages": [
-            "حظك اليوم أخضر! في خبر حلو جاي بالطريق قريباً.",
-            "ابتسامتك اليوم بتجيبلك رزق مفاجئ، لا تضيّع الفرصة.",
-            "شخص قريب بيفكر فيك هلق وبيتمنى يشوفك مبسوط.",
-            "طاقة إيجابية عالية! أول خطوة تعملها اليوم رح تنجح.",
-            "خليك واثق، الأيام الجاية أحلى من اللي قبلها.",
-        ],
-    },
-    "purple": {
-        "category": "الصحة والطاقة",
-        "messages": [
-            "جسمك يحتاج نوم وترتاح شوي، اشرب ماء ونام بكير اليوم.",
-            "طاقتك ممتازة لكن خفف قهوة، صحتك أهم شي يا نجم.",
-            "قلبك سليم ومشاعرك صافية، حافظ على ضحكتك فهي دواء.",
-            "نصيحة اليوم: مشي 20 دقيقة وابتعد عن التوتر، رح تحس بفرق.",
-            "صحتك بخير والأيام الجاية فيها نشاط وإنجاز جديد.",
-        ],
-    },
-    "gold": {
-        "category": "النصيب والمستقبل",
-        "messages": [
-            "نصيبك قريب جداً، شخص صادق بيدخل حياتك ويقلبها للأحلى.",
-            "فرصة عمل أو مشروع جديد بيفتحلك باب رزق قوي السنة هاي.",
-            "مستقبلك مشرق، اللي تعبت عليه الفترة الماضية رح يثمر قريباً.",
-            "ارتباط أو خطوة عاطفية سعيدة جاية، لا تستعجل وثق بالوقت.",
-            "سفر أو تغيير مكان بجيبلك حظ كبير وحياة أجمل.",
-        ],
-    },
-    "legend": {
-        "category": "الكشف الأسطوري الشامل",
-        "messages": [
-            "أنت من مواليد الحظ الذهبي! نصيبك كبير وصحتك قوية ومستقبلك مليان نجاح.",
-            "طاقة ملكية! كل اللي ببالك رح يتحقق بس بدك صبر وإصرار.",
-            "نجم اللايف! حظك اليوم استثنائي، رزقك واسع وقلبك مطمئن.",
-            "كشف كامل: خير قادم، سعادة قريبة، وتوفيق في كل خطوة جاية.",
-            "أنت محظوظ بالفطرة، واللي بيدعمك اليوم رح يشهد صعودك القوي.",
-        ],
-    },
-}
-
-clients = set()
-leaderboard = {}
-events_log = []
-event_counter = 0
-live_task = None
-live_client = None
-live_state = "idle"
-last_error = ""
-
-
-def resolve_tier(gift_name: str, diamonds: int = 0) -> str:
-    name = (gift_name or "").strip().lower()
-    if name in GIFT_TIERS:
-        return GIFT_TIERS[name]
-    if any(k in name for k in ("galaxy", "lion", "car", "universe")):
-        return "legend"
-    if any(k in name for k in ("crown", "heart", "hug", "love", "donut")):
-        return "gold"
-    if any(k in name for k in ("banana", "pepper", "chili", "ice", "perfume")):
-        return "purple"
-    if diamonds >= 300:
-        return "legend"
-    if diamonds >= 20:
-        return "gold"
-    if diamonds >= 8:
-        return "purple"
-    return "blue"
-
-
-def pick_fortune(tier: str):
-    bank = FORTUNE_BANK.get(tier) or FORTUNE_BANK["blue"]
-    return bank["category"], random.choice(bank["messages"])
-
-
-def update_leaderboard(user, avatar, diamonds, count=1):
-    if not user:
-        return
-    entry = leaderboard.get(user)
-    if not entry:
-        entry = {"user": user, "avatar": avatar or "", "diamonds": 0, "gifts": 0}
-        leaderboard[user] = entry
-    if avatar and not entry["avatar"]:
-        entry["avatar"] = avatar
-    entry["diamonds"] += max(0, diamonds) * max(1, count)
-    entry["gifts"] += max(1, count)
-
-
-def get_top_leaderboard(limit=5):
-    return sorted(leaderboard.values(), key=lambda x: (x["diamonds"], x["gifts"]), reverse=True)[:limit]
-
-
-async def broadcast(data):
-    payload = json.dumps(data, ensure_ascii=False)
-    dead = []
-    for ws in list(clients):
-        try:
-            await ws.send_text(payload)
-        except Exception:
-            dead.append(ws)
-    for ws in dead:
-        clients.discard(ws)
-
-
-async def push_event(data):
-    global event_counter
-    event_counter += 1
-    item = dict(data)
-    item["id"] = event_counter
-    item["ts"] = time.time()
-    events_log.append(item)
-    if len(events_log) > 120:
-        del events_log[:-120]
-    await broadcast(item)
-    return item
-
-
-async def broadcast_status():
-    await push_event({
-        "type": "status",
-        "username": ACTIVE_USERNAME,
-        "state": live_state,
-        "connected": live_state == "connected",
-        "error": last_error,
-    })
-
-
-def make_client(username):
-    kwargs = {"unique_id": username}
-    euler_key = os.getenv("EULER_API_KEY", "").strip()
-    if euler_key:
-        try:
-            kwargs["euler_stream_api_key"] = euler_key
-        except Exception:
-            pass
-
-    c = TikTokLiveClient(**kwargs)
-
-    @c.on(ConnectEvent)
-    async def on_connect(event: ConnectEvent):
-        global live_state, last_error
-        live_state = "connected"
-        last_error = ""
-        print(f"[LIVE] Connected @{event.unique_id}", flush=True)
-        await push_event({"type": "connect", "user": event.unique_id})
-        await broadcast_status()
-
-    @c.on(GiftEvent)
-    async def on_gift(event: GiftEvent):
-        name = event.gift.name or ""
-        diamonds = event.gift.diamond_count or GIFT_DIAMONDS.get(name.lower(), 10)
-        tier = resolve_tier(name, diamonds)
-        category, fortune = pick_fortune(tier)
-
-        avatar = ""
-        try:
-            if event.user.avatar_thumb and event.user.avatar_thumb.url_list:
-                avatar = event.user.avatar_thumb.url_list[0]
-        except Exception:
-            pass
-        count = event.repeat_count or 1
-
-        print(f"[GIFT] {event.user.nickname} -> {name} x{count} => {tier}", flush=True)
-
-        update_leaderboard(event.user.nickname, avatar, diamonds, count)
-
-        await push_event({
-            "type": "gift",
-            "user": event.user.nickname,
-            "avatar": avatar,
-            "gift": name,
-            "count": count,
-            "diamonds": diamonds * count,
-            "tier": tier,
-            "category": category,
-            "fortune": fortune,
-        })
-        await push_event({"type": "leaderboard", "top": get_top_leaderboard()})
-
-    @c.on(CommentEvent)
-    async def on_comment(event: CommentEvent):
-        await push_event({"type": "comment", "user": event.user.nickname, "text": event.comment})
-
-    return c
-
-
-async def run_live_client(c):
-    global live_state, last_error
-    while True:
-        try:
-            live_state = "connecting"
-            last_error = ""
-            await broadcast_status()
-            print(f"[LIVE] Connecting @{ACTIVE_USERNAME} ...", flush=True)
-            await c.start()
-        except asyncio.CancelledError:
-            live_state = "idle"
-            raise
-        except Exception as e:
-            live_state = "error"
-            last_error = str(e)[:180]
-            print(f"[LIVE] Error: {e}", flush=True)
-            await broadcast_status()
-        await asyncio.sleep(4)
-
-
-async def switch_username(new_username: str):
-    global ACTIVE_USERNAME, live_task, live_client, live_state, last_error
-    clean = (new_username or "").strip().lstrip("@")
-    if not clean:
-        return {"ok": False, "error": "اكتب اسم يوزر تيك توك أول"}
-
-    if live_task:
-        live_task.cancel()
-        try:
-            await live_task
-        except Exception:
-            pass
-        live_task = None
-
-    if live_client:
-        try:
-            if hasattr(live_client, "disconnect"):
-                await live_client.disconnect()
-        except Exception:
-            pass
-        live_client = None
-
-    ACTIVE_USERNAME = clean
-    live_state = "connecting"
-    last_error = ""
-
-    try:
-        with open("tiktok_username.txt", "w", encoding="utf-8") as f:
-            f.write(clean)
-    except Exception:
-        pass
-
-    live_client = make_client(clean)
-    live_task = asyncio.create_task(run_live_client(live_client))
-    await broadcast_status()
-    return {"ok": True, "username": clean, "state": live_state}
-
-
-@asynccontextmanager
-async def lifespan(app: FastAPI):
-    global live_task, live_client, live_state
-    if ACTIVE_USERNAME:
-        live_client = make_client(ACTIVE_USERNAME)
-        live_task = asyncio.create_task(run_live_client(live_client))
-    else:
-        live_state = "no_user"
-    yield
-    if live_task:
-        live_task.cancel()
-        try:
-            await live_task
-        except Exception:
-            pass
-
-
-app = FastAPI(lifespan=lifespan)
-
-
-@app.get("/")
-async def index():
-    if os.path.isfile("index.html"):
-        return FileResponse("index.html", media_type="text/html")
-    return HTMLResponse("<h1>index.html not found</h1>", status_code=404)
-
-
-@app.get("/health")
-async def health():
-    return {
-        "status": "ok",
-        "username": ACTIVE_USERNAME or None,
-        "state": live_state,
-        "error": last_error,
-        "clients": len(clients),
-    }
-
-
-@app.get("/api/config")
-async def api_config():
-    return {
-        "username": ACTIVE_USERNAME or "",
-        "state": live_state,
-        "error": last_error,
-    }
-
-
-@app.get("/api/poll")
-async def api_poll(since: int = 0):
-    new_events = [e for e in events_log if e["id"] > since]
-    return {
-        "events": new_events,
-        "last_id": event_counter,
-        "top": get_top_leaderboard(),
-        "username": ACTIVE_USERNAME or "",
-        "state": live_state,
-        "error": last_error,
-    }
-
-
-@app.post("/api/set-user")
-async def api_set_user(username: str = Query(default="")):
-    return await switch_username(username)
-
-
-@app.get("/api/set-user/{username}")
-async def api_set_user_get(username: str):
-    return await switch_username(username)
-
-
-@app.get("/leaderboard")
-async def get_leaderboard():
-    return {"top": get_top_leaderboard()}
-
-
-@app.websocket("/ws")
-async def websocket_endpoint(ws: WebSocket):
-    await ws.accept()
-    clients.add(ws)
-    try:
-        await ws.send_text(json.dumps({"type": "leaderboard", "top": get_top_leaderboard()}, ensure_ascii=False))
-        await ws.send_text(json.dumps({
-            "type": "status", "username": ACTIVE_USERNAME, "state": live_state,
-            "connected": live_state == "connected", "error": last_error,
-        }, ensure_ascii=False))
-        while True:
-            await ws.receive_text()
-    except WebSocketDisconnect:
-        clients.discard(ws)
-    except Exception:
-        clients.discard(ws)
-
-
-@app.get("/test/card/{tier}")
-async def test_card(tier: str, user: str = "ضيف_اللايف"):
-    tier = tier if tier in FORTUNE_BANK else "blue"
-    category, fortune = pick_fortune(tier)
-    diamonds = {"blue": 1, "purple": 10, "gold": 30, "legend": 500}.get(tier, 1)
-    update_leaderboard(user, "", diamonds, 1)
-    await push_event({
-        "type": "gift",
-        "user": user,
-        "gift": f"بطاقة {tier}",
-        "count": 1,
-        "diamonds": diamonds,
-        "tier": tier,
-        "category": category,
-        "fortune": fortune,
-    })
-    await push_event({"type": "leaderboard", "top": get_top_leaderboard()})
-    return {"tier": tier, "category": category, "fortune": fortune}
-
-
-@app.get("/test/reset")
-async def test_reset():
-    leaderboard.clear()
-    await push_event({"type": "leaderboard", "top": []})
-    return {"reset": True}
-
-
-if __name__ == "__main__":
-    import uvicorn
-    uvicorn.run(app, host="0.0.0.0", port=int(os.getenv("PORT", "8000")))
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
+    <meta http-equiv="Cache-Control" content="no-store" />
+    <title>🃏 الكشف الملكي — نصيبك وطالعك</title>
+    <link href="https://fonts.googleapis.com/css2?family=Cairo:wght@700;900&family=Amiri:wght@700&display=swap" rel="stylesheet">
+    <style>
+        * { box-sizing: border-box; margin: 0; padding: 0; font-family: 'Cairo', sans-serif; user-select: none; -webkit-tap-highlight-color: transparent; }
+        html, body {
+            width: 100vw; height: 100dvh; overflow: hidden;
+            background: radial-gradient(circle at 50% 15%, #1d102c 0%, #0d0614 55%, #050208 100%);
+            color: #fff; position: relative;
+        }
+        body.clean { cursor: none; }
+
+        .bg-pattern {
+            position: fixed; inset: 0; z-index: 0; pointer-events: none; opacity: .22;
+            background-image:
+                radial-gradient(circle at 12% 18%, #f5d87a 0, transparent 2px),
+                radial-gradient(circle at 85% 22%, #f5d87a 0, transparent 2px),
+                radial-gradient(circle at 30% 78%, #c89632 0, transparent 2px),
+                radial-gradient(circle at 75% 82%, #f5d87a 0, transparent 2px),
+                radial-gradient(circle at 50% 50%, rgba(200,150,50,.18) 0%, transparent 60%);
+        }
+
+        .top-bar {
+            position: absolute; top: 8px; left: 50%; transform: translateX(-50%);
+            z-index: 25; text-align: center; width: 95vw;
+        }
+        .game-title {
+            font-size: clamp(20px, 4.4vw, 34px); font-weight: 900;
+            background: linear-gradient(90deg, #f9e7a0, #f5d87a, #d4a131, #fff3c4);
+            -webkit-background-clip: text; background-clip: text; color: transparent;
+        }
+        .game-sub {
+            font-size: clamp(10px, 1.9vw, 14px); color: #cdb8e8; margin-top: 1px;
+        }
+
+        .cards-grid {
+            position: absolute; top: 13.5%; left: 50%; transform: translateX(-50%);
+            width: 95vw; max-width: 1020px;
+            display: grid; grid-template-columns: repeat(4, 1fr); gap: 10px;
+            z-index: 10;
+        }
+        @media (max-width: 700px) {
+            .cards-grid { grid-template-columns: repeat(2, 1fr); gap: 10px; top: 12.5%; }
+        }
+
+        .card-slot { cursor: pointer; display: flex; flex-direction: column; align-items: center; }
+        .card-box {
+            position: relative; width: 100%; height: clamp(165px, 24vh, 230px);
+            border-radius: 18px; padding: 10px 8px;
+            display: flex; flex-direction: column; align-items: center; justify-content: space-between;
+            background:
+                radial-gradient(circle at 50% 20%, rgba(255,255,255,.14), transparent 55%),
+                linear-gradient(165deg, #241331, #11071a 75%);
+            border: 2px solid #c89632;
+            box-shadow: 0 12px 30px rgba(0,0,0,.72), inset 0 0 0 1px rgba(255,235,170,.25);
+            transition: transform .18s ease, box-shadow .18s ease;
+            overflow: hidden; text-align: center;
+        }
+        .card-slot:active .card-box {
+            transform: scale(.97);
+            box-shadow: 0 6px 18px rgba(0,0,0,.8), inset 0 0 25px rgba(245,216,122,.25);
+        }
+        .card-box::before {
+            content: ""; position: absolute; inset: 6px; border-radius: 12px;
+            border: 1px solid rgba(245,216,122,.35); pointer-events: none;
+        }
+
+        .tier-blue .card-box { border-color: #6fa8dc; }
+        .tier-purple .card-box { border-color: #b48cff; }
+        .tier-gold .card-box { border-color: #f5d87a; }
+        .tier-legend .card-box { border-color: #ff5c93; }
+
+        .card-tier-badge {
+            padding: 2px 10px; border-radius: 14px;
+            font-size: clamp(9px, 1.7vw, 12px); font-weight: 900;
+            background: rgba(0,0,0,.65); border: 1px solid rgba(245,216,122,.5);
+            color: #ffe9a8;
+        }
+        .card-icon { font-size: clamp(38px, 8vw, 62px); line-height: 1; filter: drop-shadow(0 6px 12px rgba(0,0,0,.7)); }
+        .card-price {
+            font-size: clamp(11px, 2vw, 14px); font-weight: 900;
+            color: #ffe28a; background: rgba(0,0,0,.68);
+            padding: 2px 11px; border-radius: 12px;
+            border: 1px solid rgba(245,216,122,.55);
+        }
+        .card-label {
+            margin-top: 5px; font-size: clamp(9px, 1.6vw, 11.5px); font-weight: 800;
+            color: #e6d7ff; text-align: center;
+        }
+
+        .reveal-backdrop {
+            position: fixed; inset: 0; z-index: 40;
+            background: rgba(5,2,10,.86);
+            backdrop-filter: blur(6px);
+            display: none; align-items: center; justify-content: center;
+            padding: 12px;
+        }
+        .reveal-backdrop.open { display: flex; }
+
+        .reveal-wrap {
+            position: relative;
+            width: 96vw; max-width: 560px;
+            height: 82dvh; max-height: 780px;
+            border-radius: 24px;
+            padding: 16px 16px 14px;
+            display: flex; flex-direction: column; align-items: center;
+            background:
+                radial-gradient(circle at 50% 0%, rgba(245,216,122,.18), transparent 45%),
+                linear-gradient(170deg, #241335 0%, #12081c 60%, #0a0410 100%);
+            border: 3px solid #f5d87a;
+            box-shadow: 0 0 0 2px #6b4a12 inset, 0 24px 70px rgba(0,0,0,.9), 0 0 60px rgba(200,150,50,.28);
+            animation: revealPop .35s cubic-bezier(.2,1.3,.4,1);
+        }
+        @keyframes revealPop {
+            from { opacity: 0; transform: scale(.82) translateY(20px); }
+            to { opacity: 1; transform: scale(1) translateY(0); }
+        }
+
+        .corner { position: absolute; width: 26px; height: 26px; border: 2px solid #f5d87a; pointer-events: none; }
+        .corner.tl { top: 8px; left: 8px; border-right: none; border-bottom: none; border-radius: 6px 0 0 0; }
+        .corner.tr { top: 8px; right: 8px; border-left: none; border-bottom: none; border-radius: 0 6px 0 0; }
+        .corner.bl { bottom: 8px; left: 8px; border-right: none; border-top: none; border-radius: 0 0 0 6px; }
+        .corner.br { bottom: 8px; right: 8px; border-left: none; border-top: none; border-radius: 0 0 6px 0; }
+
+        .sender-row {
+            display: flex; align-items: center; gap: 10px;
+            width: 100%; padding: 6px 10px;
+            background: rgba(0,0,0,.48);
+            border: 1px solid rgba(245,216,122,.4);
+            border-radius: 16px; margin-bottom: 8px;
+        }
+        .sender-avatar {
+            width: 46px; height: 46px; border-radius: 50%;
+            border: 2px solid #f5d87a; object-fit: cover;
+            background: #2a1640; flex-shrink: 0;
+        }
+        .sender-info { display: flex; flex-direction: column; min-width: 0; text-align: right; flex: 1; }
+        .sender-name {
+            font-size: clamp(15px, 3vw, 20px); font-weight: 900; color: #fff3c4;
+            white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+        }
+        .sender-sub {
+            font-size: clamp(11px, 2.1vw, 14px); color: #d8b4fe; font-weight: 700;
+            white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+        }
+        .sender-gift-pill {
+            font-size: clamp(10px, 1.9vw, 13px); font-weight: 900;
+            background: linear-gradient(90deg, #8f5b10, #d4a131);
+            color: #fff; padding: 4px 10px; border-radius: 14px;
+            border: 1px solid #fff0b3; flex-shrink: 0;
+        }
+
+        .reveal-tier-title {
+            font-size: clamp(17px, 3.3vw, 23px); font-weight: 900;
+            color: #f5d87a; text-align: center;
+            margin-bottom: 4px; text-shadow: 0 2px 10px rgba(0,0,0,.8);
+        }
+        .style-badge {
+            font-size: clamp(9px, 1.7vw, 12px); font-weight: 800;
+            color: #d8b4fe; margin-bottom: 6px;
+        }
+
+        .reveal-fortune-box {
+            width: 100%; flex: 1; min-height: 0;
+            background: linear-gradient(175deg, #fdf8ea, #f3e6c8);
+            border-radius: 16px; padding: 16px 15px;
+            border: 2px solid #d4a131;
+            box-shadow: inset 0 0 25px rgba(180,130,40,.18);
+            color: #21120a;
+            display: flex; flex-direction: column; justify-content: center;
+            overflow-y: auto;
+        }
+        .reveal-fortune-text {
+            font-family: 'Amiri', 'Cairo', serif;
+            font-size: clamp(22px, 4vw, 30px);
+            font-weight: 700; line-height: 1.7;
+            text-align: center; color: #24120b;
+            white-space: pre-wrap;
+        }
+
+        .queue-bar {
+            margin-top: 10px; width: 100%;
+            display: flex; align-items: center; justify-content: space-between; gap: 8px;
+        }
+        .queue-info {
+            font-size: clamp(10px, 1.9vw, 13px); font-weight: 800; color: #d8b4fe;
+            white-space: nowrap; overflow: hidden; text-overflow: ellipsis; flex: 1;
+            text-align: right;
+        }
+        .timer-bar-bg {
+            width: 140px; height: 7px; background: rgba(255,255,255,.16);
+            border-radius: 6px; overflow: hidden; flex-shrink: 0;
+        }
+        .timer-bar-fill {
+            height: 100%; width: 100%;
+            background: linear-gradient(90deg, #f5d87a, #ff6b9d);
+            transition: width .15s linear;
+        }
+
+        .leaderboard-box {
+            position: absolute; bottom: 11%; right: 8px; z-index: 24; width: 34%; max-width: 220px;
+            background: #150b20; border-radius: 14px; padding: 6px 9px;
+            border: 1px solid rgba(245,216,122,.45);
+            box-shadow: 0 8px 20px rgba(0,0,0,.5);
+        }
+        .lb-title {
+            font-size: clamp(10px, 1.7vw, 12px); font-weight: 900; color: #f5d87a;
+            display: flex; justify-content: space-between; margin-bottom: 3px;
+            border-bottom: 1px solid rgba(245,216,122,.2); padding-bottom: 2px;
+        }
+        .lb-row {
+            display: flex; justify-content: space-between; gap: 4px; padding: 2px 0;
+            font-size: clamp(9px, 1.5vw, 11px); font-weight: 700;
+            border-bottom: 1px dashed rgba(255,255,255,.08);
+        }
+        .lb-row:last-child { border-bottom: none; }
+        .lb-name { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; max-width: 11vw; }
+        .lb-diamonds { color: #7df9ff; font-weight: 900; }
+        .gg-empty { font-size: 10px; opacity: .65; text-align: center; padding: 3px 0; }
+
+        .status-pill {
+            position: absolute; top: 8px; left: 8px; z-index: 27;
+            padding: 4px 9px; border-radius: 14px;
+            background: #12081c; font-size: clamp(9px, 1.5vw, 11px);
+            font-weight: 800; border: 1px solid rgba(255,255,255,.22);
+            max-width: 34%; white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+        }
+
+        .history-box {
+            position: absolute; bottom: 10%; left: 8px; z-index: 24;
+            width: 45%; max-width: 320px;
+            background: #150b20; border-radius: 14px; padding: 6px 9px;
+            border: 1px solid rgba(255,255,255,.16);
+            font-size: clamp(9px, 1.5vw, 11px);
+        }
+        .history-title { font-weight: 900; color: #f5d87a; margin-bottom: 2px; }
+        .history-item {
+            white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+            padding: 2px 0; opacity: .92; border-bottom: 1px dashed rgba(255,255,255,.07);
+        }
+        .history-item:last-child { border-bottom: none; }
+
+        .quick-bar {
+            position: absolute; bottom: 2%; left: 8px; z-index: 30;
+            display: flex; gap: 6px; flex-wrap: wrap; transition: opacity .35s ease;
+        }
+        .quick-bar.hidden { opacity: 0; pointer-events: none; }
+        .mini-btn {
+            background: #12081c; color: #fff; border: 1px solid rgba(245,216,122,.35);
+            border-radius: 18px; padding: 6px 10px; font-size: clamp(10px, 1.6vw, 13px);
+            font-weight: 900; cursor: pointer;
+        }
+        .mini-btn.off { opacity: .55; }
+
+        .modal-backdrop {
+            position: fixed; inset: 0; z-index: 60; background: rgba(0,0,0,.82);
+            display: none; align-items: center; justify-content: center; padding: 18px;
+        }
+        .modal-backdrop.open { display: flex; }
+        .modal-card {
+            width: 100%; max-width: 360px; background: #22112e;
+            border: 2px solid #f5d87a; border-radius: 20px; padding: 16px; text-align: center;
+        }
+        .modal-title { font-size: 18px; font-weight: 900; color: #f5d87a; margin-bottom: 8px; }
+        .modal-hint { font-size: 12px; opacity: .82; margin-bottom: 10px; line-height: 1.5; }
+        .modal-input {
+            width: 100%; padding: 10px 12px; border-radius: 14px; border: 2px solid rgba(255,255,255,.22);
+            background: rgba(0,0,0,.45); color: #fff; font-size: 16px; font-weight: 700;
+            text-align: center; direction: ltr; margin-bottom: 10px; outline: none;
+        }
+        .modal-status { font-size: 12px; font-weight: 700; margin-bottom: 10px; min-height: 18px; color: #7df9ff; }
+        .modal-actions { display: flex; gap: 8px; }
+        .modal-btn { flex: 1; padding: 10px; border-radius: 14px; border: none; font-weight: 900; font-size: 14px; cursor: pointer; }
+        .modal-btn.save { background: #ff2a55; color: #fff; }
+        .modal-btn.cancel { background: rgba(255,255,255,.12); color: #fff; }
+    </style>
+</head>
+<body>
+
+    <div class="bg-pattern"></div>
+
+    <div class="top-bar">
+        <div class="game-title">🃏 الكشف الملكي — طالعك ونصيبك LIVE</div>
+        <div class="game-sub">اضغط بطاقة للتجربة، أو ابعت هدية وافتح بطاقتك الكبيرة فوراً</div>
+    </div>
+
+    <div class="cards-grid" id="cardsGrid"></div>
+
+    <div id="statusPill" class="status-pill">جاري التحميل...</div>
+
+    <div class="leaderboard-box">
+        <div class="lb-title"><span>🏆 أقوى الداعمين</span><span>💎</span></div>
+        <div id="lbList"><div class="gg-empty">لسا ما في كشوفات...</div></div>
+    </div>
+
+    <div class="history-box">
+        <div class="history-title">📜 آخر الكشوفات</div>
+        <div id="historyList"><div class="gg-empty">استنى أول بطاقة...</div></div>
+    </div>
+
+    <div id="revealBackdrop" class="reveal-backdrop">
+        <div class="reveal-wrap">
+            <div class="corner tl"></div><div class="corner tr"></div>
+            <div class="corner bl"></div><div class="corner br"></div>
+
+            <div class="sender-row">
+                <img id="senderAvatar" class="sender-avatar" alt="">
+                <div class="sender-info">
+                    <div id="senderName" class="sender-name">-</div>
+                    <div id="senderSub" class="sender-sub">-</div>
+                </div>
+                <div id="senderGift" class="sender-gift-pill">هدية</div>
+            </div>
+
+            <div id="revealTierTitle" class="reveal-tier-title">بطاقة الكشف</div>
+            <div id="styleBadge" class="style-badge"></div>
+
+            <div class="reveal-fortune-box">
+                <div id="revealFortuneText" class="reveal-fortune-text">...</div>
+            </div>
+
+            <div class="queue-bar">
+                <div id="queueInfo" class="queue-info">—</div>
+                <div class="timer-bar-bg"><div id="timerFill" class="timer-bar-fill"></div></div>
+            </div>
+        </div>
+    </div>
+
+    <div class="quick-bar" id="quickBar">
+        <button class="mini-btn" id="audioBtn" onclick="unlockAudio()">🔊 الصوت</button>
+        <button class="mini-btn" id="ttsBtn" onclick="toggleTTS()">🗣️ صوت الكشف</button>
+        <button class="mini-btn" id="linkBtn" onclick="openLinkModal()">🔗 ربط الحساب</button>
+        <button class="mini-btn" onclick="goClean()">⛶ بث نظيف</button>
+    </div>
+
+    <div class="modal-backdrop" id="linkModal">
+        <div class="modal-card">
+            <div class="modal-title">🔗 ربط حساب التيك توك</div>
+            <div class="modal-hint">اكتب اسم يوزر التيك توك بدون @ وتأكد إنه الحساب فاتح لايف هلق.</div>
+            <input id="usernameInput" class="modal-input" type="text" placeholder="nova_scrolls" autocomplete="off" />
+            <div id="modalStatus" class="modal-status"></div>
+            <div class="modal-actions">
+                <button class="modal-btn save" onclick="saveUsername()">حفظ وربط 🚀</button>
+                <button class="modal-btn cancel" onclick="closeLinkModal()">إغلاق</button>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        const cardsGrid = document.getElementById("cardsGrid");
+        const lbList = document.getElementById("lbList");
+        const historyList = document.getElementById("historyList");
+        const statusPill = document.getElementById("statusPill");
+        const quickBar = document.getElementById("quickBar");
+        const linkModal = document.getElementById("linkModal");
+        const usernameInput = document.getElementById("usernameInput");
+        const modalStatus = document.getElementById("modalStatus");
+        const linkBtn = document.getElementById("linkBtn");
+
+        const revealBackdrop = document.getElementById("revealBackdrop");
+        const senderAvatar = document.getElementById("senderAvatar");
+        const senderName = document.getElementById("senderName");
+        const senderSub = document.getElementById("senderSub");
+        const senderGift = document.getElementById("senderGift");
+        const revealTierTitle = document.getElementById("revealTierTitle");
+        const styleBadge = document.getElementById("styleBadge");
+        const revealFortuneText = document.getElementById("revealFortuneText");
+        const queueInfo = document.getElementById("queueInfo");
+        const timerFill = document.getElementById("timerFill");
+
+        let speechEnabled = true;
+        let currentUsername = "";
+        let currentState = "idle";
+        let genReady = false;
+        let lastEventId = 0;
+        const processedIds = new Set();
+
+        const revealQueue = [];
+        let currentReveal = null;
+        let revealActive = false;
+        const REVEAL_DURATION = 13000; // 13 ثانية
+        let timerInterval = null;
+        let currentRevealStart = 0;
+
+        const CARDS = [
+            { tier: "blue", label: "بطاقة طالع اليوم", icon: "🔮", price: "1 - 5 💎", hint: "وردة / تيك توك / آيس كريم" },
+            { tier: "purple", label: "بطاقة الطاقة والحضور", icon: "🌿", price: "10 - 15 💎", hint: "موزة / فلفل / هدايا وسط" },
+            { tier: "gold", label: "بطاقة النصيب والمسار", icon: "👑", price: "20 - 50 💎", hint: "دونات / تاج / قلوب" },
+            { tier: "legend", label: "بطاقة الكشف الملكي", icon: "🌟", price: "500+ 💎", hint: "جالاكسي / أسد / سيارة" }
+        ];
+
+        const TIER_TITLES = {
+            blue: "طالع اليوم",
+            purple: "الطاقة والحضور",
+            gold: "النصيب والمسار",
+            legend: "الكشف الملكي الشامل"
+        };
+
+        // احتياطي فقط إذا فشل الاتصال بالسيرفر
+        const FALLBACK_BANK = {
+            blue: [
+                "بين السطور يا ضيفنا، باب صغير ينفتح من جهة لم تكن تحسب لها حساباً. ثبّت قراراً واحداً اليوم.",
+                "نبرة صادقة تصل إليك تحمل مفتاحاً لفهم موقف كان غامضاً. استمع أكثر مما تتحدث."
+            ],
+            purple: [
+                "نبضك هادئ ومتزن، لكن جسدك يطلب إبطاءً ذكياً لا توقفاً كاملاً. امنح نفسك راحة عميقة.",
+                "طاقتك مرتفعة وتحتاج توجيهاً في هدف واحد واضح. قلل الضجيج الذهني قبل النوم."
+            ],
+            gold: [
+                "في مسارك فرصة تنتظر إشارة منك، والمبادرة الهادئة أفضل من الانتظار الطويل. خطط بهدوء.",
+                "استقرار قادم يبدأ بترتيب صغير في أوراقك. لا تترك فرصة مؤجلة تفوتك."
+            ],
+            legend: [
+                "أبواب كبيرة تتحرك بهدوء في الخلفية، وستظهر نتائجها في توقيت مفاجئ. حافظ على اتزانك.",
+                "مرحلة جديدة تبدأ من حيث ظننت أن الأمور توقفت. لا تشرح خطواتك للجميع واكتفِ بالنتائج."
+            ]
+        };
+        let fallbackCounter = 0;
+
+        function renderCards() {
+            cardsGrid.innerHTML = CARDS.map(card => `
+                <div class="card-slot tier-${card.tier}" onclick="previewTier('${card.tier}')">
+                    <div class="card-box">
+                        <span class="card-tier-badge">${card.label}</span>
+                        <span class="card-icon">${card.icon}</span>
+                        <span class="card-price">${card.price}</span>
+                    </div>
+                    <div class="card-label">${card.hint}</div>
+                </div>
+            `).join("");
+        }
+
+        function enqueueReveal(item) {
+            if (item.upgrade) {
+                if (currentReveal && currentReveal.base_id === item.base_id) {
+                    currentReveal.fortune = item.fortune;
+                    if (item.category) currentReveal.category = item.category;
+                    revealFortuneText.textContent = item.fortune;
+                    if (item.category) revealTierTitle.textContent = item.category;
+                    if (item.style) styleBadge.textContent = `الأسلوب: ${item.style}`;
+                    if (Date.now() - currentRevealStart < 7000) speakArabic(item.fortune);
+                    return;
+                }
+                const queued = revealQueue.find(q => q.base_id === item.base_id);
+                if (queued) {
+                    queued.fortune = item.fortune;
+                    if (item.category) queued.category = item.category;
+                    if (item.style) queued.style = item.style;
+                }
+                return;
+            }
+
+            item.base_id = item.id || item.base_id || (Date.now() + Math.random());
+            revealQueue.push(item);
+            updateQueueInfo();
+            if (!revealActive) playNextReveal();
+        }
+
+        function updateQueueInfo() {
+            if (revealQueue.length > 0) {
+                const names = revealQueue.slice(0, 3).map(x => x.user || "مشاهد").join("، ");
+                const more = revealQueue.length > 3 ? ` +${revealQueue.length - 3}` : "";
+                queueInfo.textContent = `⏳ في الانتظار (${revealQueue.length}): ${names}${more}`;
+            } else {
+                queueInfo.textContent = "✨ جاهز للكشف التالي";
+            }
+        }
+
+        function playNextReveal() {
+            if (revealQueue.length === 0) {
+                revealActive = false;
+                currentReveal = null;
+                revealBackdrop.classList.remove("open");
+                clearInterval(timerInterval);
+                return;
+            }
+
+            revealActive = true;
+            const item = revealQueue.shift();
+            currentReveal = item;
+            currentRevealStart = Date.now();
+
+            const tier = item.tier || "blue";
+            const user = item.user || "مشاهد";
+            const handle = item.handle ? `@${item.handle}` : "";
+            const gift = item.gift || "هدية";
+
+            senderName.textContent = user;
+            senderSub.textContent = handle || "ضيف الكشف";
+            senderGift.textContent = `🎁 ${gift}`;
+
+            if (item.avatar) {
+                senderAvatar.src = item.avatar;
+                senderAvatar.style.display = "block";
+            } else {
+                senderAvatar.style.display = "none";
+            }
+
+            revealTierTitle.textContent = item.category || TIER_TITLES[tier] || "الكشف";
+            styleBadge.textContent = item.style ? `الأسلوب: ${item.style}` : "";
+            revealFortuneText.textContent = item.fortune || "—";
+
+            revealBackdrop.classList.add("open");
+            updateQueueInfo();
+            speakArabic(`${user}. ${item.fortune}`);
+
+            clearInterval(timerInterval);
+            const start = Date.now();
+            timerFill.style.width = "100%";
+            timerInterval = setInterval(() => {
+                const elapsed = Date.now() - start;
+                const left = Math.max(0, 1 - elapsed / REVEAL_DURATION);
+                timerFill.style.width = `${(left * 100).toFixed(1)}%`;
+                if (left <= 0) clearInterval(timerInterval);
+            }, 120);
+
+            setTimeout(() => {
+                if (currentReveal === item) playNextReveal();
+            }, REVEAL_DURATION);
+        }
+
+        // كل ضغطة تطلب كشف جديد فعلي من السيرفر (بدون نص ثابت قديم)
+        function previewTier(tier) {
+            unlockAudio();
+            const url = `/test/card/${tier}?user=${encodeURIComponent("ضيف_اللايف")}&handle=guest&_=${Date.now()}`;
+            fetch(url, { cache: "no-store" })
+                .then(r => r.json())
+                .then(data => {
+                    if (data && data.fortune) {
+                        handleEvent({
+                            type: "gift",
+                            id: data.id,
+                            user: "ضيف_اللايف",
+                            handle: "guest",
+                            gift: `بطاقة ${TIER_TITLES[tier] || tier}`,
+                            tier: tier,
+                            category: data.category || TIER_TITLES[tier],
+                            fortune: data.fortune,
+                            style: data.style || "تجربة"
+                        });
+                    }
+                })
+                .catch(() => {
+                    const arr = FALLBACK_BANK[tier] || FALLBACK_BANK.blue;
+                    const text = arr[fallbackCounter++ % arr.length];
+                    enqueueReveal({
+                        user: "ضيف_اللايف",
+                        handle: "guest",
+                        gift: `بطاقة ${TIER_TITLES[tier] || tier}`,
+                        tier: tier,
+                        category: TIER_TITLES[tier] || "الكشف",
+                        fortune: text,
+                        style: "وضع محلي"
+                    });
+                    addHistory("ضيف_اللايف", TIER_TITLES[tier] || "الكشف");
+                });
+        }
+
+        function unlockAudio() {
+            if ("speechSynthesis" in window) {
+                window.speechSynthesis.cancel();
+                const u = new SpeechSynthesisUtterance("الصوت شغال");
+                u.lang = "ar-SA";
+                u.volume = 0.01;
+                window.speechSynthesis.speak(u);
+            }
+            document.getElementById("audioBtn").textContent = "🔊 الصوت شغال";
+        }
+
+        function toggleTTS() {
+            speechEnabled = !speechEnabled;
+            const btn = document.getElementById("ttsBtn");
+            btn.classList.toggle("off", !speechEnabled);
+            btn.textContent = speechEnabled ? "🗣️ صوت الكشف" : "🔇 الكشف مسكر";
+            if (!speechEnabled && "speechSynthesis" in window) window.speechSynthesis.cancel();
+        }
+
+        function goClean() {
+            unlockAudio();
+            const el = document.documentElement;
+            if (el.requestFullscreen) el.requestFullscreen().catch(()=>{});
+            else if (el.webkitRequestFullscreen) el.webkitRequestFullscreen();
+            if (screen.orientation && screen.orientation.lock) {
+                screen.orientation.lock("portrait").catch(()=>{});
+            }
+            document.body.classList.add("clean");
+            setTimeout(() => quickBar.classList.add("hidden"), 1200);
+        }
+
+        function speakArabic(text) {
+            if (!speechEnabled || !("speechSynthesis" in window)) return;
+            try {
+                window.speechSynthesis.cancel();
+                const clean = (text || "").replace(/[^\u0600-\u06FF\s،.!؟]/g, " ").replace(/\s+/g, " ").trim();
+                const shortText = clean.length > 150 ? clean.slice(0, 150) : clean;
+                const u = new SpeechSynthesisUtterance(shortText);
+                u.lang = "ar-SA";
+                u.rate = 0.95;
+                u.pitch = 1.05;
+                const voices = window.speechSynthesis.getVoices() || [];
+                const ar = voices.find(v => v.lang && v.lang.toLowerCase().startsWith("ar"));
+                if (ar) u.voice = ar;
+                window.speechSynthesis.speak(u);
+            } catch (e) {}
+        }
+
+        function addHistory(user, category) {
+            const item = document.createElement("div");
+            item.className = "history-item";
+            item.textContent = `${user} ← ${category}`;
+            historyList.prepend(item);
+            while (historyList.children.length > 4) historyList.lastElementChild.remove();
+        }
+
+        function renderLeaderboard(top) {
+            if (!Array.isArray(top) || top.length === 0) {
+                lbList.innerHTML = '<div class="gg-empty">لسا ما في كشوفات...</div>';
+                return;
+            }
+            const medals = ["🥇", "🥈", "🥉", "4️⃣", "5️⃣"];
+            lbList.innerHTML = top.map((item, i) => {
+                const safe = (item.user || "مشاهد").replace(/[<>&]/g, "");
+                return `<div class="lb-row">
+                    <span class="lb-name">${medals[i] || "•"} ${safe}</span>
+                    <span class="lb-diamonds">💎 ${item.diamonds}</span>
+                </div>`;
+            }).join("");
+        }
+
+        function updateStatusUI() {
+            if (!currentUsername) {
+                statusPill.textContent = "⚠️ ما في حساب مربوط";
+                linkBtn.textContent = "🔗 ربط الحساب";
+                return;
+            }
+            const genMark = genReady ? " ⚡" : "";
+            if (currentState === "connected") {
+                statusPill.textContent = `🟢 متصل @${currentUsername}${genMark}`;
+                linkBtn.textContent = `🔗 @${currentUsername} 🟢`;
+            } else if (currentState === "connecting") {
+                statusPill.textContent = `🟡 جاري الاتصال @${currentUsername}${genMark}`;
+                linkBtn.textContent = `🔗 @${currentUsername} 🟡`;
+            } else {
+                statusPill.textContent = `🔴 غير متصل @${currentUsername}${genMark}`;
+                linkBtn.textContent = `🔗 @${currentUsername} 🔴`;
+            }
+        }
+
+        function handleEvent(data) {
+            if (!data) return;
+            if (data.id) {
+                if (processedIds.has(data.id)) return;
+                processedIds.add(data.id);
+                if (data.id > lastEventId) lastEventId = data.id;
+            }
+
+            if (data.type === "gift") {
+                enqueueReveal(data);
+                if (!data.upgrade) addHistory(data.user || "مشاهد", data.category || "الكشف");
+            } else if (data.type === "leaderboard") {
+                renderLeaderboard(data.top);
+            } else if (data.type === "status") {
+                currentUsername = data.username || currentUsername;
+                currentState = data.state || currentState;
+                if (typeof data.gen_ready === "boolean") genReady = data.gen_ready;
+                updateStatusUI();
+            }
+        }
+
+        async function pollEvents() {
+            try {
+                const res = await fetch(`/api/poll?since=${lastEventId}`, { cache: "no-store" });
+                const data = await res.json();
+                currentUsername = data.username || currentUsername;
+                currentState = data.state || currentState;
+                if (typeof data.gen_ready === "boolean") genReady = data.gen_ready;
+                updateStatusUI();
+                if (Array.isArray(data.top)) renderLeaderboard(data.top);
+                if (Array.isArray(data.events)) data.events.forEach(handleEvent);
+                if (typeof data.last_id === "number" && data.last_id > lastEventId) {
+                    lastEventId = data.last_id;
+                }
+            } catch (e) {}
+        }
+        setInterval(pollEvents, 700);
+        pollEvents();
+
+        function connectWS() {
+            try {
+                const protocol = window.location.protocol === "https:" ? "wss:" : "ws:";
+                const ws = new WebSocket(`${protocol}//${window.location.host}/ws`);
+                ws.onmessage = (e) => {
+                    try { handleEvent(JSON.parse(e.data)); } catch {}
+                };
+                ws.onclose = () => setTimeout(connectWS, 2000);
+                ws.onerror = () => ws.close();
+            } catch (e) {}
+        }
+        connectWS();
+
+        function openLinkModal() {
+            modalStatus.textContent = currentUsername ? `الحساب الحالي: @${currentUsername}` : "ما في حساب مربوط";
+            usernameInput.value = currentUsername || "";
+            linkModal.classList.add("open");
+        }
+        function closeLinkModal() { linkModal.classList.remove("open"); }
+
+        async function saveUsername() {
+            const val = (usernameInput.value || "").trim().replace(/^@+/, "");
+            if (!val) { modalStatus.textContent = "اكتب اسم اليوزر أول!"; return; }
+            modalStatus.textContent = "جاري الربط...";
+            try {
+                const res = await fetch(`/api/set-user?username=${encodeURIComponent(val)}`, { method: "POST" });
+                const data = await res.json();
+                if (data.ok) {
+                    currentUsername = data.username;
+                    currentState = data.state || "connecting";
+                    modalStatus.textContent = `تم الربط مع @${currentUsername} ✅`;
+                    updateStatusUI();
+                    setTimeout(closeLinkModal, 900);
+                } else {
+                    modalStatus.textContent = data.error || "فشل الربط";
+                }
+            } catch (e) { modalStatus.textContent = "خطأ بالسيرفر"; }
+        }
+
+        renderCards();
+        updateStatusUI();
+        if ("speechSynthesis" in window) window.speechSynthesis.getVoices();
+    </script>
+</body>
+</html>
