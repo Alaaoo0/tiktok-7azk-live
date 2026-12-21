@@ -11,11 +11,19 @@
         html, body { width: 100vw; height: 100dvh; overflow: hidden; background: radial-gradient(circle at 50% 15%, #1d102c 0%, #0d0614 55%, #050208 100%); color: #fff; position: relative; }
         body.clean { cursor: none; }
         .bg-pattern { position: fixed; inset: 0; z-index: 0; pointer-events: none; opacity: .22; background-image: radial-gradient(circle at 12% 18%, #f5d87a 0, transparent 2px), radial-gradient(circle at 85% 22%, #f5d87a 0, transparent 2px), radial-gradient(circle at 30% 78%, #c89632 0, transparent 2px), radial-gradient(circle at 75% 82%, #f5d87a 0, transparent 2px), radial-gradient(circle at 50% 50%, rgba(200,150,50,.18) 0, transparent 60%); }
-        .top-bar { position: absolute; top: 6px; left: 50%; transform: translateX(-50%); z-index: 25; text-align: center; width: 96vw; }
-        .game-title { font-size: clamp(19px, 4.2vw, 32px); font-weight: 900; background: linear-gradient(90deg, #f9e7a0, #f5d87a, #d4a131, #fff3c4); -webkit-background-clip: text; background-clip: text; color: transparent; }
-        .game-sub { font-size: clamp(10px, 1.9vw, 14px); color: #cdb8e8; margin-top: 1px; font-weight: 800; }
-        .cards-grid { position: absolute; top: 14%; left: 50%; transform: translateX(-50%); width: 95vw; max-width: 1020px; display: grid; grid-template-columns: repeat(4, 1fr); gap: 10px; z-index: 10; }
-        @media (max-width: 700px) { .cards-grid { grid-template-columns: repeat(2, 1fr); gap: 10px; top: 13%; } }
+        .top-bar { position: absolute; top: 6px; left: 50%; transform: translateX(-50%); z-index: 25; text-align: center; width: 96vw; display: flex; flex-direction: column; align-items: center; gap: 2px; }
+        .game-title { font-size: clamp(19px, 4.2vw, 32px); font-weight: 900; background: linear-gradient(90deg, #f9e7a0, #f5d87a, #d4a131, #fff3c4); -webkit-background-clip: text; background-clip: text; color: transparent; line-height: 1.15; }
+        .game-sub { font-size: clamp(10px, 1.9vw, 14px); color: #cdb8e8; font-weight: 800; }
+        .zodiac-hint {
+            display: inline-block; margin-top: 3px; padding: 4px 14px; border-radius: 20px;
+            background: linear-gradient(90deg, rgba(245,216,122,.96), rgba(255,138,101,.96));
+            color: #24120b; font-size: clamp(11px, 2.1vw, 15px); font-weight: 900;
+            border: 1px solid #fff3c4; box-shadow: 0 4px 14px rgba(0,0,0,.45);
+            animation: hintPulse 2.4s ease-in-out infinite; white-space: nowrap;
+        }
+        @keyframes hintPulse { 0%,100% { transform: scale(1); } 50% { transform: scale(1.04); } }
+        .cards-grid { position: absolute; top: 17%; left: 50%; transform: translateX(-50%); width: 95vw; max-width: 1020px; display: grid; grid-template-columns: repeat(4, 1fr); gap: 10px; z-index: 10; }
+        @media (max-width: 700px) { .cards-grid { grid-template-columns: repeat(2, 1fr); gap: 10px; top: 17.5%; } }
         .card-slot { cursor: pointer; display: flex; flex-direction: column; align-items: center; }
         .card-box { position: relative; width: 100%; height: clamp(165px, 24vh, 230px); border-radius: 18px; padding: 10px 8px; display: flex; flex-direction: column; align-items: center; justify-content: space-between; background: radial-gradient(circle at 50% 20%, rgba(255,255,255,.14), transparent 55%), linear-gradient(165deg, #241331, #11071a 75%); border: 2px solid #c89632; box-shadow: 0 12px 30px rgba(0,0,0,.72), inset 0 0 0 1px rgba(255,235,170,.25); transition: transform .18s ease, box-shadow .18s ease; overflow: hidden; text-align: center; }
         .card-slot:active .card-box { transform: scale(.97); box-shadow: 0 6px 18px rgba(0,0,0,.8), inset 0 0 25px rgba(245,216,122,.25); }
@@ -71,7 +79,7 @@
         .quick-bar.hidden { opacity: 0; pointer-events: none; }
         .mini-btn { background: #12081c; color: #fff; border: 1px solid rgba(245,216,122,.35); border-radius: 18px; padding: 6px 10px; font-size: clamp(10px, 1.6vw, 13px); font-weight: 900; cursor: pointer; }
         .mini-btn.off { opacity: .55; }
-        .toast-container { position: fixed; top: 60px; left: 50%; transform: translateX(-50%); z-index: 80; display: flex; flex-direction: column; align-items: center; gap: 6px; pointer-events: none; }
+        .toast-container { position: fixed; top: 110px; left: 50%; transform: translateX(-50%); z-index: 80; display: flex; flex-direction: column; align-items: center; gap: 6px; pointer-events: none; }
         .toast { background: linear-gradient(90deg, rgba(255,215,107,.95), rgba(255,138,101,.95)); color: #24120b; padding: 8px 18px; border-radius: 22px; font-size: clamp(12px, 2.2vw, 16px); font-weight: 900; border: 2px solid #fff3c4; box-shadow: 0 8px 24px rgba(0,0,0,.6); animation: toastPop .3s cubic-bezier(.2,1.4,.4,1); }
         @keyframes toastPop { from { opacity: 0; transform: translateY(-20px) scale(.8); } to { opacity: 1; transform: translateY(0) scale(1); } }
         .modal-backdrop { position: fixed; inset: 0; z-index: 90; background: rgba(0,0,0,.82); display: none; align-items: center; justify-content: center; padding: 18px; }
@@ -95,6 +103,7 @@
     <div class="top-bar">
         <div class="game-title">🃏 الكشف الملكي — طالعك ونصيبك LIVE</div>
         <div class="game-sub">اضغط بطاقة للتجربة، أو ابعت هدية وافتح بطاقتك الكبيرة فوراً</div>
+        <div class="zodiac-hint">🌙 أرسل مواليدك أو برجك بالتعليق لنقرأ طالعك</div>
     </div>
 
     <div class="cards-grid" id="cardsGrid"></div>
