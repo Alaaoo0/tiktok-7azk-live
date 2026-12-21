@@ -89,8 +89,8 @@
             border: 1px solid rgba(245,216,122,.55);
         }
         .card-label {
-            margin-top: 5px; font-size: clamp(9px, 1.6vw, 11.5px); font-weight: 800;
-            color: #e6d7ff; text-align: center;
+            margin-top: 5px; font-size: clamp(13px, 2.6vw, 18px); font-weight: 900;
+            color: #ffe9a8; text-align: center; letter-spacing: 1px;
         }
 
         .reveal-backdrop {
@@ -104,8 +104,8 @@
 
         .reveal-wrap {
             position: relative;
-            width: 96vw; max-width: 560px;
-            height: 82dvh; max-height: 780px;
+            width: 96vw; max-width: 580px;
+            height: 84dvh; max-height: 800px;
             border-radius: 24px;
             padding: 16px 16px 14px;
             display: flex; flex-direction: column; align-items: center;
@@ -149,10 +149,10 @@
             white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
         }
         .sender-gift-pill {
-            font-size: clamp(10px, 1.9vw, 13px); font-weight: 900;
+            font-size: clamp(16px, 3.2vw, 24px); font-weight: 900;
             background: linear-gradient(90deg, #8f5b10, #d4a131);
-            color: #fff; padding: 4px 10px; border-radius: 14px;
-            border: 1px solid #fff0b3; flex-shrink: 0;
+            color: #fff; padding: 4px 12px; border-radius: 14px;
+            border: 1px solid #fff0b3; flex-shrink: 0; line-height: 1.2;
         }
 
         .reveal-tier-title {
@@ -181,6 +181,10 @@
             font-weight: 700; line-height: 1.7;
             text-align: center; color: #24120b;
             white-space: pre-wrap;
+        }
+        .reveal-fortune-text.long {
+            font-size: clamp(18px, 3.2vw, 25px);
+            line-height: 1.62;
         }
 
         .queue-bar {
@@ -314,7 +318,7 @@
                     <div id="senderName" class="sender-name">-</div>
                     <div id="senderSub" class="sender-sub">-</div>
                 </div>
-                <div id="senderGift" class="sender-gift-pill">هدية</div>
+                <div id="senderGift" class="sender-gift-pill">🎁</div>
             </div>
 
             <div id="revealTierTitle" class="reveal-tier-title">بطاقة الكشف</div>
@@ -384,11 +388,14 @@
         const revealQueue = [];
         let currentReveal = null;
         let revealActive = false;
-        const REVEAL_DURATION = 20000;
         let timerInterval = null;
         let currentRevealStart = 0;
 
-        // ===== تشغيل صوت MP3 كامل عبر audio + fallback =====
+        // مدة البطاقة: الملكية 60 ثانية، والباقي 30 ثانية
+        function getRevealDuration(tier) {
+            return tier === "legend" ? 60000 : 30000;
+        }
+
         let ttsAudio = new Audio();
         ttsAudio.preload = "auto";
         let ttsReqId = 0;
@@ -396,6 +403,26 @@
         let fallbackKeepAlive = null;
 
         const SILENT_WAV = "data:audio/wav;base64,UklGRiQAAABXQVZFZm10IBAAAAABAAEAIlYAAESsAAACABAAZGF0YQAAAAA=";
+
+        const GIFT_ICON_MAP = {
+            "rose": "🌹", "tiktok": "🎵", "finger heart": "🫰", "ice cream": "🍦",
+            "banana": "🍌", "hot pepper": "🌶️", "pepper": "🌶️", "chili": "🌶️",
+            "hand hearts": "🫶", "perfume": "🧴",
+            "donut": "🍩", "little crown": "👑", "crown": "👑", "heart": "💖",
+            "love you": "💘", "hugs": "🤗", "kisses": "💋",
+            "galaxy": "🌌", "universe": "🌠", "lion": "🦁",
+            "sports car": "🏎️", "friendship necklace": "📿"
+        };
+
+        function getGiftSymbol(item) {
+            if (item && item.gift_icon) return item.gift_icon;
+            const raw = (item && item.gift ? String(item.gift).toLowerCase().trim() : "");
+            if (GIFT_ICON_MAP[raw]) return GIFT_ICON_MAP[raw];
+            for (const k of Object.keys(GIFT_ICON_MAP)) {
+                if (raw.includes(k)) return GIFT_ICON_MAP[k];
+            }
+            return { blue: "🔮", purple: "🌿", gold: "👑", legend: "🌟" }[item?.tier] || "🎁";
+        }
 
         function unlockAudio() {
             try {
@@ -424,9 +451,7 @@
             const btn = document.getElementById("ttsBtn");
             btn.classList.toggle("off", !speechEnabled);
             btn.textContent = speechEnabled ? "🗣️ صوت الكشف" : "🔇 الكشف مسكر";
-            if (!speechEnabled) {
-                stopAllSpeech();
-            }
+            if (!speechEnabled) stopAllSpeech();
         }
 
         function stopAllSpeech() {
@@ -456,7 +481,6 @@
             stopAllSpeech();
             const reqId = ++ttsReqId;
 
-            // 1) المحاولة الأساسية: صوت MP3 من السيرفر (edge-tts) عبر <audio>
             ttsAudio.src = `/api/tts?text=${encodeURIComponent(clean)}&_=${Date.now()}`;
             ttsAudio.onerror = () => {
                 if (reqId === ttsReqId) fallbackSpeak(clean, reqId);
@@ -473,11 +497,8 @@
             if (!speechEnabled || reqId !== ttsReqId) return;
             if (!("speechSynthesis" in window)) return;
 
-            try {
-                window.speechSynthesis.cancel();
-            } catch (e) {}
+            try { window.speechSynthesis.cancel(); } catch (e) {}
 
-            // تأخير بسيط بعد cancel عشان أندرويد ما يبلع الجملة
             setTimeout(() => {
                 if (!speechEnabled || reqId !== ttsReqId) return;
                 try {
@@ -491,14 +512,8 @@
                     const ar = voices.find(v => v.lang && v.lang.toLowerCase().startsWith("ar"));
                     if (ar) u.voice = ar;
 
-                    u.onend = () => {
-                        fallbackActive = false;
-                        clearInterval(fallbackKeepAlive);
-                    };
-                    u.onerror = () => {
-                        fallbackActive = false;
-                        clearInterval(fallbackKeepAlive);
-                    };
+                    u.onend = () => { fallbackActive = false; clearInterval(fallbackKeepAlive); };
+                    u.onerror = () => { fallbackActive = false; clearInterval(fallbackKeepAlive); };
 
                     clearInterval(fallbackKeepAlive);
                     fallbackKeepAlive = setInterval(() => {
@@ -519,11 +534,12 @@
             }, 150);
         }
 
+        // البطاقات مع رموز بدل أسماء الهدايا
         const CARDS = [
-            { tier: "blue", label: "بطاقة طالع اليوم", icon: "🔮", price: "1 - 5 💎", hint: "وردة / تيك توك / آيس كريم" },
-            { tier: "purple", label: "بطاقة الطاقة والحضور", icon: "🌿", price: "10 - 15 💎", hint: "موزة / فلفل / هدايا وسط" },
-            { tier: "gold", label: "بطاقة النصيب والمسار", icon: "👑", price: "20 - 50 💎", hint: "دونات / تاج / قلوب" },
-            { tier: "legend", label: "بطاقة الكشف الملكي", icon: "🌟", price: "500+ 💎", hint: "جالاكسي / أسد / سيارة" }
+            { tier: "blue", label: "بطاقة طالع اليوم", icon: "🔮", price: "1 - 5 💎", hint: "🌹 · 🎵 · 🍦" },
+            { tier: "purple", label: "بطاقة الطاقة والحضور", icon: "🌿", price: "10 - 15 💎", hint: "🍌 · 🌶️ · 🫶" },
+            { tier: "gold", label: "بطاقة النصيب والمسار", icon: "👑", price: "20 - 50 💎", hint: "🍩 · 👑 · 💖" },
+            { tier: "legend", label: "بطاقة الكشف الملكي", icon: "🌟", price: "500+ 💎", hint: "🌌 · 🦁 · 🏎️" }
         ];
 
         const TIER_TITLES = {
@@ -547,8 +563,7 @@
                 "استقرار قادم يبدأ بترتيب صغير في أوراقك. لا تترك فرصة مؤجلة تفوتك."
             ],
             legend: [
-                "أبواب كبيرة تتحرك بهدوء في الخلفية، وستظهر نتائجها في توقيت مفاجئ. حافظ على اتزانك.",
-                "مرحلة جديدة تبدأ من حيث ظننت أن الأمور توقفت. لا تشرح خطواتك للجميع واكتفِ بالنتائج."
+                "في مجلسك يا ضيفنا، تُقرأ الأوراق بهدوء: خريطة أيامك القادمة تحمل تحولاً هيكلياً في مستوى حياتك ومكانتك. ما زرعته بصمت في سنواتك الماضية يخرج الآن إلى العلن، وحافظ على هدوءك حين يلاحظ الآخرون حجم التغيير. قوتك الحقيقية في ضبط إيقاعك الداخلي لا في إثبات نفسك، والمرحلة القادمة تكشف معدنك الأصلي. مفترق طرق مهم يلوح في أفق حياتك، واختيارك القادم يعيد رسم ملامح السنوات المقبلة. ثبّت رؤيتك الكبيرة وتجاهل المشتتات الصغيرة، فالطريق يظهر لمن يسير بثبات."
             ]
         };
         let fallbackCounter = 0;
@@ -568,13 +583,15 @@
 
         function enqueueReveal(item) {
             if (item.upgrade) {
+                const win = item.tier === "legend" ? 35000 : 18000;
                 if (currentReveal && currentReveal.base_id === item.base_id) {
                     currentReveal.fortune = item.fortune;
                     if (item.category) currentReveal.category = item.category;
                     revealFortuneText.textContent = item.fortune;
+                    revealFortuneText.classList.toggle("long", (item.fortune || "").length > 320);
                     if (item.category) revealTierTitle.textContent = item.category;
                     if (item.style) styleBadge.textContent = `الأسلوب: ${item.style}`;
-                    if (Date.now() - currentRevealStart < 12000) {
+                    if (Date.now() - currentRevealStart < win) {
                         speakArabic(`${currentReveal.user}. ${item.fortune}`);
                     }
                     return;
@@ -619,13 +636,15 @@
             currentRevealStart = Date.now();
 
             const tier = item.tier || "blue";
+            const duration = getRevealDuration(tier);
             const user = item.user || "مشاهد";
             const handle = item.handle ? `@${item.handle}` : "";
-            const gift = item.gift || "هدية";
+            const giftSymbol = getGiftSymbol(item);
+            const count = Math.max(1, Number(item.count || 1));
 
             senderName.textContent = user;
             senderSub.textContent = handle || "ضيف الكشف";
-            senderGift.textContent = `🎁 ${gift}`;
+            senderGift.textContent = giftSymbol + (count > 1 ? ` ×${count}` : "");
 
             if (item.avatar) {
                 senderAvatar.src = item.avatar;
@@ -637,6 +656,7 @@
             revealTierTitle.textContent = item.category || TIER_TITLES[tier] || "الكشف";
             styleBadge.textContent = item.style ? `الأسلوب: ${item.style}` : "";
             revealFortuneText.textContent = item.fortune || "—";
+            revealFortuneText.classList.toggle("long", (item.fortune || "").length > 320);
 
             revealBackdrop.classList.add("open");
             updateQueueInfo();
@@ -647,14 +667,14 @@
             timerFill.style.width = "100%";
             timerInterval = setInterval(() => {
                 const elapsed = Date.now() - start;
-                const left = Math.max(0, 1 - elapsed / REVEAL_DURATION);
+                const left = Math.max(0, 1 - elapsed / duration);
                 timerFill.style.width = `${(left * 100).toFixed(1)}%`;
                 if (left <= 0) clearInterval(timerInterval);
-            }, 120);
+            }, 150);
 
             setTimeout(() => {
                 if (currentReveal === item) playNextReveal();
-            }, REVEAL_DURATION);
+            }, duration);
         }
 
         function previewTier(tier) {
@@ -669,7 +689,8 @@
                             id: data.id,
                             user: "ضيف_اللايف",
                             handle: "guest",
-                            gift: `بطاقة ${TIER_TITLES[tier] || tier}`,
+                            gift: data.gift_icon || "🌟",
+                            gift_icon: data.gift_icon || "🌟",
                             tier: tier,
                             category: data.category || TIER_TITLES[tier],
                             fortune: data.fortune,
@@ -680,10 +701,12 @@
                 .catch(() => {
                     const arr = FALLBACK_BANK[tier] || FALLBACK_BANK.blue;
                     const text = arr[fallbackCounter++ % arr.length];
+                    const icon = { blue: "🔮", purple: "🌿", gold: "👑", legend: "🌟" }[tier] || "🎁";
                     enqueueReveal({
                         user: "ضيف_اللايف",
                         handle: "guest",
-                        gift: `بطاقة ${TIER_TITLES[tier] || tier}`,
+                        gift: icon,
+                        gift_icon: icon,
                         tier: tier,
                         category: TIER_TITLES[tier] || "الكشف",
                         fortune: text,
