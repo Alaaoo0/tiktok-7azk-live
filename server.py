@@ -10,9 +10,14 @@ from contextlib import asynccontextmanager
 
 from dotenv import load_dotenv
 from fastapi import FastAPI, Query, WebSocket, WebSocketDisconnect
-from fastapi.responses import FileResponse, HTMLResponse
+from fastapi.responses import FileResponse, HTMLResponse, JSONResponse, Response
 from TikTokLive import TikTokLiveClient
 from TikTokLive.events import CommentEvent, ConnectEvent, GiftEvent
+
+try:
+    import edge_tts
+except Exception:
+    edge_tts = None
 
 load_dotenv()
 
@@ -329,6 +334,15 @@ def clean_fortune(text: str) -> str:
     return t
 
 
+def clean_tts_text(text: str) -> str:
+    t = text or ""
+    t = re.sub(r"[\U0001F300-\U0001FAFF\u2600-\u27BF]", " ", t)
+    t = re.sub(r"(🔢|🎨|⚡|💎|\|)", " ", t)
+    t = re.sub(r"[^\u0600-\u06FFa-zA-Z\s،.!؟:؛\-]", " ", t)
+    t = re.sub(r"\s+", " ", t).strip()
+    return t[:420]
+
+
 def focus_allowed(tier: str, focus: str) -> str:
     if not focus:
         return ""
@@ -539,6 +553,7 @@ async def broadcast_status():
         "connected": live_state == "connected",
         "error": last_error,
         "gen_ready": bool(GEN_API_KEY),
+        "tts_ready": bool(edge_tts),
     })
 
 
@@ -716,8 +731,8 @@ async def health():
     return {
         "status": "ok", "username": ACTIVE_USERNAME or None,
         "state": live_state, "error": last_error,
-        "gen_ready": bool(GEN_API_KEY), "clients": len(clients),
-        "version": "v1004",
+        "gen_ready": bool(GEN_API_KEY), "tts_ready": bool(edge_tts),
+        "clients": len(clients), "version": "v1007",
     }
 
 
@@ -726,8 +741,29 @@ async def api_config():
     return {
         "username": ACTIVE_USERNAME or "", "state": live_state,
         "error": last_error, "gen_ready": bool(GEN_API_KEY),
-        "version": "v1004",
+        "tts_ready": bool(edge_tts), "version": "v1007",
     }
+
+
+@app.get("/api/tts")
+async def api_tts(text: str = Query(default=""), voice: str = Query(default="ar-SA-HamedNeural")):
+    if edge_tts is None:
+        return JSONResponse({"ok": False, "error": "edge_tts_not_installed"}, status_code=503)
+    clean = clean_tts_text(text)
+    if not clean:
+        return JSONResponse({"ok": False, "error": "empty_text"}, status_code=400)
+    try:
+        comm = edge_tts.Communicate(clean, voice)
+        buf = bytearray()
+        async for chunk in comm.stream():
+            if chunk.get("type") == "audio":
+                buf.extend(chunk["data"])
+        if not buf:
+            return JSONResponse({"ok": False, "error": "no_audio"}, status_code=502)
+        return Response(content=bytes(buf), media_type="audio/mpeg", headers={"Cache-Control": "no-store"})
+    except Exception as e:
+        print(f"[TTS] error: {e}", flush=True)
+        return JSONResponse({"ok": False, "error": str(e)[:140]}, status_code=503)
 
 
 @app.get("/api/poll")
@@ -737,7 +773,7 @@ async def api_poll(since: int = 0):
         "events": new_events, "last_id": event_counter,
         "top": get_top_leaderboard(), "username": ACTIVE_USERNAME or "",
         "state": live_state, "error": last_error, "gen_ready": bool(GEN_API_KEY),
-        "version": "v1004",
+        "tts_ready": bool(edge_tts), "version": "v1007",
     }
 
 
@@ -765,7 +801,7 @@ async def websocket_endpoint(ws: WebSocket):
         await ws.send_text(json.dumps({
             "type": "status", "username": ACTIVE_USERNAME, "state": live_state,
             "connected": live_state == "connected", "error": last_error,
-            "gen_ready": bool(GEN_API_KEY),
+            "gen_ready": bool(GEN_API_KEY), "tts_ready": bool(edge_tts),
         }, ensure_ascii=False))
         while True:
             await ws.receive_text()
@@ -814,6 +850,7 @@ async def test_card(tier: str, user: str = "ضيف_اللايف", handle: str = 
         "fortune": fortune,
         "style": STYLE_NAMES.get(style, ""),
         "gen_ready": bool(GEN_API_KEY),
+        "tts_ready": bool(edge_tts),
     }
 
 
