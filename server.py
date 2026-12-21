@@ -1,5 +1,4 @@
 import asyncio
-import hashlib
 import json
 import os
 import random
@@ -29,7 +28,7 @@ if os.path.isfile("tiktok_username.txt"):
 GEN_API_KEY = os.getenv("GEN_API_KEY", "").strip()
 GEN_URL = os.getenv("GEN_URL", "https://api.groq.com/openai/v1/chat/completions").strip()
 GEN_ENGINE = os.getenv("GEN_ENGINE", "llama-3.1-8b-instant").strip()
-GEN_TIMEOUT = 3.2
+GEN_TIMEOUT = 5.0
 
 GIFT_TIERS = {
     "rose": "blue", "tiktok": "blue", "finger heart": "blue", "ice cream": "blue",
@@ -48,7 +47,54 @@ GIFT_DIAMONDS = {
     "lion": 500, "sports car": 700,
 }
 
-# نصوص فخمة بالعربية الفصحى — بدون أرقام حظ ولا ألوان ولا نسب
+STYLES = {
+    "royal": [
+        "في مجلسك يا {user}، تُقرأ الأوراق بهدوء:",
+        "لحضورك يا {user} هيبة خاصة، وهذه خلاصة الطالع:",
+        "على بساط الكشف يا {user}، تظهر الإشارة التالية:",
+    ],
+    "mystic": [
+        "همس الطالع يا {user} يقول:",
+        "بين السطور يا {user}، تلمع إشارة خفية:",
+        "الستر ينجلي قليلاً يا {user} ليكشف:",
+    ],
+    "poetic": [
+        "كضوء الفجر على النوافذ يا {user}، يصل الكشف:",
+        "كأن النسيم يحمل رسالة خاصة يا {user}:",
+        "في دفتر الأيام يا {user}، سطر جديد ينتظرك:",
+    ],
+    "warm": [
+        "اسمعها من القلب يا {user}،",
+        "بكل هدوء وثقة يا {user}،",
+        "رسالة قريبة لك يا {user}:",
+    ],
+    "epic": [
+        "خطوتك القادمة يا {user} ليست عادية:",
+        "في مسارك الكبير يا {user}، تبدأ محطة مفصلية:",
+        "أمامك لحظة تستحق الوقوف يا {user}:",
+    ],
+    "calm": [
+        "خذ نفساً عميقاً يا {user}،",
+        "في صمت اللحظة يا {user}، يتضح التالي:",
+        "بهدوء العارفين يا {user}،",
+    ],
+    "practical": [
+        "خلاصة طالعك يا {user} باختصار:",
+        "المفيد لك اليوم يا {user}:",
+        "قرار اليوم يختصر عليك الطريق يا {user}:",
+    ],
+}
+
+STYLE_NAMES = {
+    "royal": "ملكي فخم",
+    "mystic": "غامض عرّافي",
+    "poetic": "شاعري",
+    "warm": "ناصح دافئ",
+    "epic": "ملحمي واثق",
+    "calm": "هادئ روحاني",
+    "practical": "عملي مباشر",
+}
+
 FORTUNE_BANK = {
     "blue": {
         "category": "طالع اليوم",
@@ -59,6 +105,11 @@ FORTUNE_BANK = {
             "ما كان يشغلك بالأمس يبدأ بفقدان ثقله تدريجياً مع أول خطوة واضحة تخطوها اليوم.",
             "نبض اليوم يشير إلى رسالة أو لقاء يعيد ترتيب أوراقك الداخلية نحو الأفضل.",
             "حضورك الهادئ هو أقوى ما تملك اليوم، فلا تستعجل النتائج قبل اكتمال الصورة.",
+            "رياح خفيفة تدفعك نحو فرصة لم تكن في الحسبان، فافتح عينيك على التفاصيل الصغيرة.",
+            "شيء مؤجل يعود إلى الواجهة بلطف، ويطلب منك قراراً هادئاً لا متسرعاً.",
+            "يوم مناسب لترتيب أولوياتك؛ ما تختاره الآن سيختصر عليك أياماً قادمة.",
+            "نبرة صادقة تصل إليك اليوم تحمل مفتاحاً لفهم موقف كان غامضاً.",
+            "مساحة الصفاء التي تمنحها لنفسك اليوم ستظهر نتيجتها في حديث أو خطوة قريبة.",
         ],
         "advices": [
             "ثبّت قراراً واحداً مؤجلاً دون تردد.",
@@ -66,6 +117,9 @@ FORTUNE_BANK = {
             "امنح نفسك مساحة صافية بعيداً عن الاستعجال.",
             "استمع أكثر مما تتحدث، فالجواب قادم قريباً.",
             "أنجز المهمة الأهم أولاً قبل البقية.",
+            "لا تهمل رسالة أو اتصالاً مؤجلاً اليوم.",
+            "اختر كلمة طيبة في موقف متوتر، ستحصد أثراً كبيراً.",
+            "امشِ قليلاً في الهواء الطلق لتتضح الرؤية.",
         ],
     },
     "purple": {
@@ -77,6 +131,11 @@ FORTUNE_BANK = {
             "طاقتك مرتفعة لكنها تحتاج توجيهاً، فاجمع انتباهك في هدف واحد واضح.",
             "نبضك هادئ ومتزن، وحافظ على هذه المساحة الصافية لأنها تجلب قرارات أدق.",
             "رسالة من جسدك: ماء أكثر، نوم أهدأ، وضغط أقل على التفاصيل.",
+            "إشارة هادئة إلى أن راحتك النفسية ليست رفاهية بل أولوية اليوم.",
+            "عقلك صافٍ لكنه يحتاج مسافة قصيرة من الشاشات والضجيج.",
+            "طاقتك المهدورة في التفكير الزائد يمكن تحويلها إلى خطوة عملية واحدة.",
+            "حضورك الهادئ يمنح من حولك طمأنينة، فلا تبخل به على نفسك أولاً.",
+            "نغمة اليوم تدعوك لتخفيف الإيقاع واستعادة تنفسك العميق.",
         ],
         "advices": [
             "ارفع وتيرة العناية بنفسك اليوم.",
@@ -84,6 +143,9 @@ FORTUNE_BANK = {
             "قلل الضجيج الذهني قبل النوم.",
             "امشِ قليلاً واترك الهاتف بعيداً لدقائق.",
             "رتّب يومك حسب الأولوية لا حسب الطارئ.",
+            "اشرب ماءً أكثر وخذ فترات راحة قصيرة.",
+            "قلل الكافيين بعد العصر وامنح جسدك هدوءاً.",
+            "افتح نافذة وخذ أنفاساً عميقة لخمس دقائق.",
         ],
     },
     "gold": {
@@ -95,6 +157,11 @@ FORTUNE_BANK = {
             "خطوة مهنية أو مالية تأخذ وضعها الصحيح قريباً، فراجع أوراقك وجهّز نفسك.",
             "تغيير مكان أو مسار جديد يحمل لك حظاً أنقى مما كنت تتوقع.",
             "حديث صادق يفتح باباً مغلقاً منذ مدة، فلا تخف من قول ما تشعر به بوضوح راقٍ.",
+            "فرصة تنتظر إشارة منك، والمبادرة الهادئة أفضل من الانتظار الطويل.",
+            "طريقك يلتقي بفرصة كانت تبدو بعيدة، واللقاء القريب يحمل مفتاحاً مهماً.",
+            "استقرار قادم يبدأ بترتيب صغير في أوراقك المالية أو العملية.",
+            "نصيبك يحمل لوناً من الاستقرار العاطفي، لكنه يحتاج صراحة وهدوءاً.",
+            "قرار تتأخر فيه اليوم قد يكلفك فرصة كانت قريبة من يدك.",
         ],
         "advices": [
             "خطط بهدوء ولا تستعجل الحصاد.",
@@ -102,6 +169,9 @@ FORTUNE_BANK = {
             "لا توقّع على شيء قبل مراجعة تفاصيله.",
             "افتح مساحة لحوار صريح ومحترم.",
             "استعد للخطوة القادمة بثقة دون اندفاع.",
+            "راجع أرقامك أو أوراقك مرة أخيرة قبل الإقدام.",
+            "لا تترك فرصة مؤجلة تفوتك بسبب التردد.",
+            "اكتب هدفك بوضوح وخطوة الخطوة.",
         ],
     },
     "legend": {
@@ -113,6 +183,11 @@ FORTUNE_BANK = {
             "مفترق طرق مهم يلوح بالأفق، واختيارك القادم يعيد رسم ملامح السنوات المقبلة.",
             "طالعك اليوم من أقوى ما يمر عليك، والفرص تنجذب لهيبتك الهادئة ووضوح نيتك.",
             "مرحلة جديدة تبدأ من حيث ظننت أن الأمور توقفت، للأفضل وبشكل ثابت.",
+            "أبواب كبيرة تتحرك بهدوء في الخلفية، وستظهر نتائجها في توقيت مفاجئ.",
+            "حضورك اليوم يحمل نضجاً جديداً، والناس تشعر به قبل أن تتحدث.",
+            "خطوة كنت تؤجلها بدافع الحذر أصبحت الآن أكثر أماناً مما تتصور.",
+            "بصمتك القادمة ستكون أعمق، والطريق يفتح لك مساحة أوسع للتحرك.",
+            "شيء كبير يتبلور ببطء، فلا تفسده بالعجلة واستمر بثبات.",
         ],
         "advices": [
             "حافظ على اتزانك ولا تستعجل إعلان خطواتك.",
@@ -120,9 +195,22 @@ FORTUNE_BANK = {
             "استثمر حضورك الهادئ اليوم.",
             "افتح باباً لفرصة كبيرة دون تردد.",
             "خلي قرارك واضحاً وصامتاً حتى ينضج.",
+            "ضع خطتك الكبيرة على ورق واستمر بخطوة واحدة يومياً.",
+            "لا تشرح خطواتك للجميع، اكتفِ بالنتائج.",
+            "امنح نفسك ثقة أكبر في اللحظات المفصلية.",
         ],
     },
 }
+
+CLOSINGS = [
+    "والنتيجة بيدك، فاختر خطوتك بهدوء.",
+    "ثق بما يبدأ الآن، فهو بداية صحيحة.",
+    "أغلق باب التردد وافتح باب التجربة.",
+    "الطريق يظهر لمن يسير بثبات.",
+    "خلي نيتك صافية، والباقي يأتي في وقته.",
+    "تذكّر أن الهدوء قوة لا ضعف.",
+    "كل خطوة صادقة اليوم تشبه بذرة لغدٍ أجمل.",
+]
 
 FOCUS_MAP = {
     "صحة": "الصحة والطاقة", "صحتي": "الصحة والطاقة",
@@ -141,8 +229,12 @@ live_client = None
 live_state = "idle"
 last_error = ""
 
-deck_pools = {tier: [] for tier in FORTUNE_BANK}
-last_fortunes = {}
+core_pools = {tier: [] for tier in FORTUNE_BANK}
+advice_pools = {tier: [] for tier in FORTUNE_BANK}
+user_recent = {}
+global_recent = deque(maxlen=35)
+last_style_per_user = {}
+last_core_per_user = {}
 user_comments = {}
 user_focus = {}
 GEN_SEM = asyncio.Semaphore(2)
@@ -167,18 +259,15 @@ def resolve_tier(gift_name: str, diamonds: int = 0) -> str:
     return "blue"
 
 
-def draw_unique(tier: str, key: str):
-    bank = FORTUNE_BANK[tier][key]
-    pool = deck_pools[tier]
+def draw_from_pool(pool_dict, tier: str, bank_key: str):
+    bank = FORTUNE_BANK[tier][bank_key]
+    pool = pool_dict[tier]
     if not pool:
-        pool.extend(("core", i) for i in random.sample(range(len(FORTUNE_BANK[tier]["cores"])), len(FORTUNE_BANK[tier]["cores"])))
-        pool.extend(("advice", i) for i in random.sample(range(len(FORTUNE_BANK[tier]["advices"])), len(FORTUNE_BANK[tier]["advices"])))
-        random.shuffle(pool)
-    for pos, (kind, idx) in enumerate(pool):
-        if kind == key:
-            pool.pop(pos)
-            return bank[idx]
-    return random.choice(bank)
+        idxs = list(range(len(bank)))
+        random.shuffle(idxs)
+        pool.extend(idxs)
+    idx = pool.pop()
+    return bank[idx]
 
 
 def detect_focus(text: str) -> str:
@@ -189,50 +278,71 @@ def detect_focus(text: str) -> str:
     return ""
 
 
-def strip_emojis(text: str) -> str:
-    return re.sub(r"[\U0001F300-\U0001FAFF\u2600-\u27BF]", "", text or "")
-
-
 def clean_fortune(text: str) -> str:
-    t = strip_emojis(text or "")
+    t = text or ""
+    t = re.sub(r"[\U0001F300-\U0001FAFF\u2600-\u27BF]", "", t)
+    t = re.sub(r"[0-9٠-٩%]+", "", t)
+    t = re.sub(r"(🔢|🎨|⚡|💎|\|)", " ", t)
     t = re.sub(r"\s+", " ", t).strip().strip('"\'«»“”`')
-    # شيل أي بقايا أرقام أو نسب أو رموز دخيلة
-    t = re.sub(r"(🔢|🎨|⚡|💎|\b\d+%\b)", "", t)
-    t = re.sub(r"\s+", " ", t).strip()
     if len(t) > 260:
         t = t[:260].rsplit(" ", 1)[0]
     return t
 
 
-def local_fortune(tier: str, user: str, handle: str, focus: str = ""):
+def compose_local_fortune(tier: str, user: str, handle: str, focus: str = ""):
     bank = FORTUNE_BANK.get(tier) or FORTUNE_BANK["blue"]
-    prev = list(last_fortunes.get(user, []))
+    prev_list = list(user_recent.get(user, []))
+    prev_cores = last_core_per_user.get(user)
 
-    core = draw_unique(tier, "core")
-    for _ in range(5):
-        if core not in prev:
-            break
-        core = draw_unique(tier, "core")
+    # اختيار نمط حكي مختلف عن آخر مرة لنفس المستخدم
+    style_options = [s for s in STYLES.keys() if s != last_style_per_user.get(user)]
+    style = random.choice(style_options or list(STYLES.keys()))
+    last_style_per_user[user] = style
 
-    advice = draw_unique(tier, "advice")
+    opening_templates = STYLES[style]
+    opening = random.choice(opening_templates).format(user=user or "صاحب الكشف")
+
+    core = draw_from_pool(core_pools, tier, "cores")
+    attempts = 0
+    while attempts < 8 and core == prev_cores:
+        core = draw_from_pool(core_pools, tier, "cores")
+        attempts += 1
+
+    advice = draw_from_pool(advice_pools, tier, "advices")
+    closing = random.choice(CLOSINGS)
+
     extra = ""
     if focus:
         extra = f" وما يشغلك بخصوص {focus} يستحق نظرة أعمق وثقة أكبر."
     elif user_comments.get(user):
-        last_c = user_comments[user][-1][:26]
-        extra = f" وكلامك «{last_c}» يحمل إشارة واضحة."
+        last_c = clean_fortune(user_comments[user][-1])[:28]
+        if last_c:
+            extra = f" وكلامك «{last_c}» يحمل إشارة واضحة."
 
-    fortune = clean_fortune(f"{core} {advice}{extra}")
-    last_fortunes.setdefault(user, deque(maxlen=3)).append(fortune)
-    return bank["category"], fortune
+    fortune = clean_fortune(f"{opening} {core} {advice} {extra} {closing}")
+
+    # منع التكرار مع آخر كشوفات نفس المستخدم والعامة
+    for _ in range(6):
+        if fortune not in prev_list and fortune not in global_recent:
+            break
+        core = draw_from_pool(core_pools, tier, "cores")
+        advice = draw_from_pool(advice_pools, tier, "advices")
+        opening = random.choice(opening_templates).format(user=user or "صاحب الكشف")
+        closing = random.choice(CLOSINGS)
+        fortune = clean_fortune(f"{opening} {core} {advice} {extra} {closing}")
+
+    last_core_per_user[user] = core
+    user_recent.setdefault(user, deque(maxlen=5)).append(fortune)
+    global_recent.append(fortune)
+    return bank["category"], fortune, style, opening, core, advice
 
 
 def call_gen_service(messages):
     payload = json.dumps({
         "model": GEN_ENGINE,
         "messages": messages,
-        "temperature": 0.85,
-        "max_tokens": 180,
+        "temperature": 0.95,
+        "max_tokens": 220,
     }, ensure_ascii=False).encode("utf-8")
 
     req = urllib.request.Request(
@@ -255,50 +365,57 @@ def call_gen_service(messages):
     return msg.get("content") or ""
 
 
-async def generate_fortune(tier: str, user: str, handle: str, gift_name: str, count: int,
-                           diamonds: int, entry: dict, rank: int, follow_role: str = "", focus: str = ""):
-    category, fortune = local_fortune(tier, user, handle, focus)
+async def generate_ai_fortune(tier: str, user: str, handle: str, gift_name: str, count: int,
+                              diamonds: int, entry: dict, rank: int, follow_role: str,
+                              focus: str, style: str, prev_list: list):
+    if not GEN_API_KEY:
+        return None, None
 
-    if GEN_API_KEY:
-        context = {
-            "اسم_المشاهد": user,
-            "اليوزر": handle or user,
-            "الهدية": gift_name,
-            "عدد_المرات": count,
-            "دياموندات": diamonds,
-            "ترتيبه": rank,
-            "بادج_المتابعة": follow_role or "غير معروف",
-            "هداياه_السابقة": entry.get("gifts", 0),
-            "مجموع_ديامونداته": entry.get("diamonds", 0),
-            "آخر_تعليقاته": list(user_comments.get(user, []))[-3:],
-            "تركيز_مطلوب": focus or "",
-            "نوع_البطاقة": category,
-        }
-        guide = (
-            "أنت كاتب نصوص كشف طالع راقٍ وفخم لبث تيك توك. "
-            "اكتب جملتين أو ثلاث بالعربية الفصحى الراقية الهادئة (بحد أقصى 220 حرف) "
-            "خالية تماماً من العامية السوقية والكلام الطفولي. "
-            "ممنوع منعاً باتاً ذكر أرقام حظ أو ألوان حظ أو نسب مئوية أو إيموجي. "
-            "اجعل النص مخصصاً لصاحب الهدية بناءً على اسمه وهديته وترتيبه وتعليقاته. "
-            "لا تشخيص طبي، ولا وعود مالية مؤكدة. اكتب النص فقط بدون عناوين."
-        )
-        try:
-            async with GEN_SEM:
-                raw = await asyncio.wait_for(
-                    asyncio.to_thread(call_gen_service, [
-                        {"role": "system", "content": guide},
-                        {"role": "user", "content": json.dumps(context, ensure_ascii=False)},
-                    ]),
-                    timeout=GEN_TIMEOUT + 0.8,
-                )
-            candidate = clean_fortune(raw)
-            if candidate and len(candidate) >= 30:
-                fortune = candidate
-                last_fortunes.setdefault(user, deque(maxlen=3)).append(fortune)
-        except Exception as e:
-            print(f"[GEN] fallback fast: {e}", flush=True)
+    category = (FORTUNE_BANK.get(tier) or FORTUNE_BANK["blue"])["category"]
+    style_desc = STYLE_NAMES.get(style, "راقي وهادئ")
 
-    return category, fortune
+    context = {
+        "اسم_المشاهد": user,
+        "اليوزر": handle or user,
+        "الهدية": gift_name,
+        "عدد_المرات": count,
+        "دياموندات": diamonds,
+        "ترتيبه": rank,
+        "بادج_المتابعة": follow_role or "غير معروف",
+        "هداياه_السابقة": entry.get("gifts", 0),
+        "مجموع_ديامونداته": entry.get("diamonds", 0),
+        "آخر_تعليقاته": list(user_comments.get(user, []))[-3:],
+        "تركيز_مطلوب": focus or "",
+        "نوع_البطاقة": category,
+        "الأسلوب_المطلوب": style_desc,
+        "كشوف_سابقة_لا_تكررها": prev_list[-4:],
+    }
+    guide = (
+        "أنت كاتب نصوص كشف طالع وتاروت راقٍ وفخم لبث تيك توك. "
+        "اكتب جملتين أو ثلاث بالعربية الفصحى الراقية (بحد أقصى 230 حرف) بالأسلوب المطلوب في البيانات. "
+        "ممنوع منعاً باتاً ذكر أي أرقام أو نسب مئوية أو ألوان حظ أو إيموجي أو كلام طفولي. "
+        "لا تكرر أي جملة من قائمة الكشوف السابقة. "
+        "اجعل النص مخصصاً لاسم المشاهد وهديته وتعليقاته. "
+        "لا تشخيص طبي ولا وعود مالية مؤكدة. اكتب النص فقط بدون عناوين."
+    )
+    try:
+        async with GEN_SEM:
+            raw = await asyncio.wait_for(
+                asyncio.to_thread(call_gen_service, [
+                    {"role": "system", "content": guide},
+                    {"role": "user", "content": json.dumps(context, ensure_ascii=False)},
+                ]),
+                timeout=GEN_TIMEOUT + 1.0,
+            )
+        candidate = clean_fortune(raw)
+        if candidate and len(candidate) >= 35 and candidate not in prev_list and candidate not in global_recent:
+            global_recent.append(candidate)
+            user_recent.setdefault(user, deque(maxlen=5)).append(candidate)
+            return category, candidate
+    except Exception as e:
+        print(f"[GEN] fallback fast: {e}", flush=True)
+
+    return None, None
 
 
 def update_leaderboard(user, avatar, diamonds, count=1):
@@ -354,8 +471,8 @@ async def push_event(data):
     item["id"] = event_counter
     item["ts"] = time.time()
     events_log.append(item)
-    if len(events_log) > 160:
-        del events_log[:-160]
+    if len(events_log) > 180:
+        del events_log[:-180]
     await broadcast(item)
     return item
 
@@ -388,8 +505,6 @@ def make_client(username):
         name = event.gift.name or ""
         diamonds = event.gift.diamond_count or GIFT_DIAMONDS.get(name.lower(), 10)
         tier = resolve_tier(name, diamonds)
-        category = FORTUNE_BANK[tier]["category"]
-
         avatar = ""
         try:
             if event.user.avatar_thumb and event.user.avatar_thumb.url_list:
@@ -406,9 +521,11 @@ def make_client(username):
         entry = update_leaderboard(event.user.nickname, avatar, diamonds, count)
         rank = get_user_rank(event.user.nickname)
         focus = user_focus.get(event.user.nickname, "")
-        category, fortune = local_fortune(tier, event.user.nickname, handle, focus)
+        prev_list = list(user_recent.get(event.user.nickname, []))
 
-        await push_event({
+        category, fortune, style, _, _, _ = compose_local_fortune(tier, event.user.nickname, handle, focus)
+
+        ev = await push_event({
             "type": "gift",
             "user": event.user.nickname,
             "handle": handle,
@@ -419,26 +536,30 @@ def make_client(username):
             "tier": tier,
             "category": category,
             "fortune": fortune,
+            "style": STYLE_NAMES.get(style, ""),
         })
+        base_id = ev["id"]
         await push_event({"type": "leaderboard", "top": get_top_leaderboard()})
 
         async def ai_upgrade():
             if not GEN_API_KEY:
                 return
-            new_cat, new_fort = await generate_fortune(
+            new_cat, new_fort = await generate_ai_fortune(
                 tier, event.user.nickname, handle, name, count,
-                diamonds * count, entry or {}, rank, follow_role, focus
+                diamonds * count, entry or {}, rank, follow_role, focus, style, prev_list
             )
             if new_fort and new_fort != fortune:
                 await push_event({
                     "type": "gift",
+                    "base_id": base_id,
                     "user": event.user.nickname,
                     "handle": handle,
                     "avatar": avatar,
                     "gift": name,
                     "tier": tier,
-                    "category": new_cat,
+                    "category": new_cat or category,
                     "fortune": new_fort,
+                    "style": STYLE_NAMES.get(style, ""),
                     "upgrade": True,
                 })
 
@@ -542,7 +663,7 @@ async def health():
         "status": "ok", "username": ACTIVE_USERNAME or None,
         "state": live_state, "error": last_error,
         "gen_ready": bool(GEN_API_KEY), "clients": len(clients),
-        "version": "v1001",
+        "version": "v1002",
     }
 
 
@@ -551,7 +672,7 @@ async def api_config():
     return {
         "username": ACTIVE_USERNAME or "", "state": live_state,
         "error": last_error, "gen_ready": bool(GEN_API_KEY),
-        "version": "v1001",
+        "version": "v1002",
     }
 
 
@@ -562,7 +683,7 @@ async def api_poll(since: int = 0):
         "events": new_events, "last_id": event_counter,
         "top": get_top_leaderboard(), "username": ACTIVE_USERNAME or "",
         "state": live_state, "error": last_error, "gen_ready": bool(GEN_API_KEY),
-        "version": "v1001",
+        "version": "v1002",
     }
 
 
@@ -609,26 +730,30 @@ async def test_card(tier: str, user: str = "ضيف_اللايف", handle: str = 
     if focus:
         user_focus[user] = focus
 
-    category, fortune = local_fortune(tier, user, handle, focus or user_focus.get(user, ""))
+    prev_list = list(user_recent.get(user, []))
+    category, fortune, style, _, _, _ = compose_local_fortune(tier, user, handle, focus or user_focus.get(user, ""))
 
-    await push_event({
+    ev = await push_event({
         "type": "gift", "user": user, "handle": handle,
         "gift": f"بطاقة {tier}", "count": 1, "diamonds": diamonds,
         "tier": tier, "category": category, "fortune": fortune,
+        "style": STYLE_NAMES.get(style, ""),
     })
+    base_id = ev["id"]
     await push_event({"type": "leaderboard", "top": get_top_leaderboard()})
 
     if GEN_API_KEY:
         async def ai_up():
-            nc, nf = await generate_fortune(tier, user, handle, f"بطاقة {tier}", 1, diamonds, entry or {}, rank, "", focus)
+            nc, nf = await generate_ai_fortune(tier, user, handle, f"بطاقة {tier}", 1, diamonds, entry or {}, rank, "", focus or user_focus.get(user, ""), style, prev_list)
             if nf and nf != fortune:
                 await push_event({
-                    "type": "gift", "user": user, "handle": handle, "gift": f"بطاقة {tier}",
-                    "tier": tier, "category": nc, "fortune": nf, "upgrade": True,
+                    "type": "gift", "base_id": base_id, "user": user, "handle": handle, "gift": f"بطاقة {tier}",
+                    "tier": tier, "category": nc or category, "fortune": nf,
+                    "style": STYLE_NAMES.get(style, ""), "upgrade": True,
                 })
         asyncio.create_task(ai_up())
 
-    return {"tier": tier, "category": category, "fortune": fortune, "gen_ready": bool(GEN_API_KEY)}
+    return {"tier": tier, "category": category, "fortune": fortune, "style": STYLE_NAMES.get(style, ""), "gen_ready": bool(GEN_API_KEY)}
 
 
 @app.get("/test/comment")
@@ -641,8 +766,12 @@ async def test_comment(text: str = "صحتي تعبانة شوي", user: str = "
 @app.get("/test/reset")
 async def test_reset():
     leaderboard.clear()
-    deck_pools.update({t: [] for t in FORTUNE_BANK})
-    last_fortunes.clear()
+    core_pools.update({t: [] for t in FORTUNE_BANK})
+    advice_pools.update({t: [] for t in FORTUNE_BANK})
+    user_recent.clear()
+    global_recent.clear()
+    last_style_per_user.clear()
+    last_core_per_user.clear()
     user_comments.clear()
     user_focus.clear()
     await push_event({"type": "leaderboard", "top": []})
