@@ -4,7 +4,7 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
     <meta http-equiv="Cache-Control" content="no-store" />
-    <title>🃏 الكشف الملكي — نصيبك وطالعك</title>
+    <title>🌙 شوف برجك شو بقلك</title>
     <link href="https://fonts.googleapis.com/css2?family=Cairo:wght@700;900&family=Amiri:wght@700&display=swap" rel="stylesheet">
     <style>
         * { box-sizing: border-box; margin: 0; padding: 0; font-family: 'Cairo', sans-serif; user-select: none; -webkit-tap-highlight-color: transparent; }
@@ -26,26 +26,27 @@
         }
 
         .top-bar {
-            position: absolute; top: 8px; left: 50%; transform: translateX(-50%);
-            z-index: 25; text-align: center; width: 95vw;
+            position: absolute; top: 6px; left: 50%; transform: translateX(-50%);
+            z-index: 25; text-align: center; width: 96vw;
         }
         .game-title {
-            font-size: clamp(20px, 4.4vw, 34px); font-weight: 900;
+            font-size: clamp(19px, 4.2vw, 32px); font-weight: 900;
             background: linear-gradient(90deg, #f9e7a0, #f5d87a, #d4a131, #fff3c4);
             -webkit-background-clip: text; background-clip: text; color: transparent;
         }
         .game-sub {
             font-size: clamp(10px, 1.9vw, 14px); color: #cdb8e8; margin-top: 1px;
+            font-weight: 800;
         }
 
         .cards-grid {
-            position: absolute; top: 13.5%; left: 50%; transform: translateX(-50%);
+            position: absolute; top: 15%; left: 50%; transform: translateX(-50%);
             width: 95vw; max-width: 1020px;
             display: grid; grid-template-columns: repeat(4, 1fr); gap: 10px;
             z-index: 10;
         }
         @media (max-width: 700px) {
-            .cards-grid { grid-template-columns: repeat(2, 1fr); gap: 10px; top: 12.5%; }
+            .cards-grid { grid-template-columns: repeat(2, 1fr); gap: 10px; top: 14%; }
         }
 
         .card-slot { cursor: pointer; display: flex; flex-direction: column; align-items: center; }
@@ -148,11 +149,21 @@
             font-size: clamp(11px, 2.1vw, 14px); color: #d8b4fe; font-weight: 700;
             white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
         }
+        .sender-right {
+            display: flex; flex-direction: column; align-items: flex-end; gap: 4px; flex-shrink: 0;
+        }
+        .zodiac-badge {
+            font-size: clamp(10px, 1.9vw, 13px); font-weight: 900;
+            color: #ffd86b; background: rgba(255,215,107,.14);
+            padding: 3px 10px; border-radius: 12px;
+            border: 1px solid rgba(255,215,107,.5); white-space: nowrap;
+            display: none;
+        }
         .sender-gift-pill {
             font-size: clamp(16px, 3.2vw, 24px); font-weight: 900;
             background: linear-gradient(90deg, #8f5b10, #d4a131);
             color: #fff; padding: 4px 12px; border-radius: 14px;
-            border: 1px solid #fff0b3; flex-shrink: 0; line-height: 1.2;
+            border: 1px solid #fff0b3; line-height: 1.2;
         }
 
         .reveal-tier-title {
@@ -162,7 +173,7 @@
         }
         .style-badge {
             font-size: clamp(9px, 1.7vw, 12px); font-weight: 800;
-            color: #d8b4fe; margin-bottom: 6px;
+            color: #d8b4fe; margin-bottom: 6px; min-height: 14px;
         }
 
         .reveal-fortune-box {
@@ -261,6 +272,24 @@
         }
         .mini-btn.off { opacity: .55; }
 
+        .toast-container {
+            position: fixed; top: 60px; left: 50%; transform: translateX(-50%);
+            z-index: 80; display: flex; flex-direction: column; align-items: center; gap: 6px;
+            pointer-events: none;
+        }
+        .toast {
+            background: linear-gradient(90deg, rgba(255,215,107,.95), rgba(255,138,101,.95));
+            color: #24120b; padding: 8px 18px; border-radius: 22px;
+            font-size: clamp(12px, 2.2vw, 16px); font-weight: 900;
+            border: 2px solid #fff3c4;
+            box-shadow: 0 8px 24px rgba(0,0,0,.6);
+            animation: toastPop .3s cubic-bezier(.2,1.4,.4,1);
+        }
+        @keyframes toastPop {
+            from { opacity: 0; transform: translateY(-20px) scale(.8); }
+            to { opacity: 1; transform: translateY(0) scale(1); }
+        }
+
         .modal-backdrop {
             position: fixed; inset: 0; z-index: 60; background: rgba(0,0,0,.82);
             display: none; align-items: center; justify-content: center; padding: 18px;
@@ -288,9 +317,11 @@
 
     <div class="bg-pattern"></div>
 
+    <div class="toast-container" id="toastContainer"></div>
+
     <div class="top-bar">
-        <div class="game-title">🃏 الكشف الملكي — طالعك ونصيبك LIVE</div>
-        <div class="game-sub">اضغط بطاقة للتجربة، أو ابعت هدية وافتح بطاقتك الكبيرة فوراً</div>
+        <div class="game-title">🌙 شوف برجك شو بقلك</div>
+        <div class="game-sub">ابعت برجك أو تاريخ ميلادك بالتعليق 🌟 وبعدها ابعت هدية واختر بطاقتك</div>
     </div>
 
     <div class="cards-grid" id="cardsGrid"></div>
@@ -318,7 +349,10 @@
                     <div id="senderName" class="sender-name">-</div>
                     <div id="senderSub" class="sender-sub">-</div>
                 </div>
-                <div id="senderGift" class="sender-gift-pill">🎁</div>
+                <div class="sender-right">
+                    <div id="senderZodiac" class="zodiac-badge">♈ الحمل</div>
+                    <div id="senderGift" class="sender-gift-pill">🎁</div>
+                </div>
             </div>
 
             <div id="revealTierTitle" class="reveal-tier-title">بطاقة الكشف</div>
@@ -365,11 +399,13 @@
         const usernameInput = document.getElementById("usernameInput");
         const modalStatus = document.getElementById("modalStatus");
         const linkBtn = document.getElementById("linkBtn");
+        const toastContainer = document.getElementById("toastContainer");
 
         const revealBackdrop = document.getElementById("revealBackdrop");
         const senderAvatar = document.getElementById("senderAvatar");
         const senderName = document.getElementById("senderName");
         const senderSub = document.getElementById("senderSub");
+        const senderZodiac = document.getElementById("senderZodiac");
         const senderGift = document.getElementById("senderGift");
         const revealTierTitle = document.getElementById("revealTierTitle");
         const styleBadge = document.getElementById("styleBadge");
@@ -391,7 +427,6 @@
         let timerInterval = null;
         let currentRevealStart = 0;
 
-        // مدة البطاقة: الملكية 60 ثانية، والباقي 30 ثانية
         function getRevealDuration(tier) {
             return tier === "legend" ? 60000 : 30000;
         }
@@ -424,13 +459,20 @@
             return { blue: "🔮", purple: "🌿", gold: "👑", legend: "🌟" }[item?.tier] || "🎁";
         }
 
+        function showToast(text, duration = 4000) {
+            const div = document.createElement("div");
+            div.className = "toast";
+            div.textContent = text;
+            toastContainer.appendChild(div);
+            setTimeout(() => { if (div.parentNode) div.remove(); }, duration);
+        }
+
         function unlockAudio() {
             try {
                 ttsAudio.pause();
                 ttsAudio.src = SILENT_WAV;
                 ttsAudio.play().catch(() => {});
             } catch (e) {}
-
             try {
                 const AC = window.AudioContext || window.webkitAudioContext;
                 if (AC) {
@@ -438,11 +480,9 @@
                     if (window.__ac.state === "suspended") window.__ac.resume();
                 }
             } catch (e) {}
-
             if ("speechSynthesis" in window) {
                 try { window.speechSynthesis.getVoices(); } catch (e) {}
             }
-
             document.getElementById("audioBtn").textContent = "🔊 الصوت شغال";
         }
 
@@ -477,50 +517,34 @@
             if (!speechEnabled) return;
             const clean = cleanForSpeech(text);
             if (!clean) return;
-
             stopAllSpeech();
             const reqId = ++ttsReqId;
-
             ttsAudio.src = `/api/tts?text=${encodeURIComponent(clean)}&_=${Date.now()}`;
-            ttsAudio.onerror = () => {
-                if (reqId === ttsReqId) fallbackSpeak(clean, reqId);
-            };
-            const playPromise = ttsAudio.play();
-            if (playPromise && playPromise.catch) {
-                playPromise.catch(() => {
-                    if (reqId === ttsReqId) fallbackSpeak(clean, reqId);
-                });
+            ttsAudio.onerror = () => { if (reqId === ttsReqId) fallbackSpeak(clean, reqId); };
+            const pp = ttsAudio.play();
+            if (pp && pp.catch) {
+                pp.catch(() => { if (reqId === ttsReqId) fallbackSpeak(clean, reqId); });
             }
         }
 
         function fallbackSpeak(clean, reqId) {
             if (!speechEnabled || reqId !== ttsReqId) return;
             if (!("speechSynthesis" in window)) return;
-
             try { window.speechSynthesis.cancel(); } catch (e) {}
-
             setTimeout(() => {
                 if (!speechEnabled || reqId !== ttsReqId) return;
                 try {
                     fallbackActive = true;
                     const u = new SpeechSynthesisUtterance(clean);
-                    u.lang = "ar-SA";
-                    u.rate = 0.95;
-                    u.pitch = 1.06;
-                    u.volume = 1;
+                    u.lang = "ar-SA"; u.rate = 0.95; u.pitch = 1.06; u.volume = 1;
                     const voices = window.speechSynthesis.getVoices() || [];
                     const ar = voices.find(v => v.lang && v.lang.toLowerCase().startsWith("ar"));
                     if (ar) u.voice = ar;
-
                     u.onend = () => { fallbackActive = false; clearInterval(fallbackKeepAlive); };
                     u.onerror = () => { fallbackActive = false; clearInterval(fallbackKeepAlive); };
-
                     clearInterval(fallbackKeepAlive);
                     fallbackKeepAlive = setInterval(() => {
-                        if (reqId !== ttsReqId || !fallbackActive) {
-                            clearInterval(fallbackKeepAlive);
-                            return;
-                        }
+                        if (reqId !== ttsReqId || !fallbackActive) { clearInterval(fallbackKeepAlive); return; }
                         try {
                             if (window.speechSynthesis.speaking && !window.speechSynthesis.paused) {
                                 window.speechSynthesis.pause();
@@ -528,13 +552,11 @@
                             }
                         } catch (e) {}
                     }, 6000);
-
                     window.speechSynthesis.speak(u);
                 } catch (e) {}
             }, 150);
         }
 
-        // البطاقات مع رموز بدل أسماء الهدايا
         const CARDS = [
             { tier: "blue", label: "بطاقة طالع اليوم", icon: "🔮", price: "1 - 5 💎", hint: "🌹 · 🎵 · 🍦" },
             { tier: "purple", label: "بطاقة الطاقة والحضور", icon: "🌿", price: "10 - 15 💎", hint: "🍌 · 🌶️ · 🫶" },
@@ -548,25 +570,6 @@
             gold: "النصيب والمسار",
             legend: "الكشف الملكي الشامل"
         };
-
-        const FALLBACK_BANK = {
-            blue: [
-                "بين السطور يا ضيفنا، باب صغير ينفتح من جهة لم تكن تحسب لها حساباً. ثبّت قراراً واحداً اليوم.",
-                "نبرة صادقة تصل إليك تحمل مفتاحاً لفهم موقف كان غامضاً. استمع أكثر مما تتحدث."
-            ],
-            purple: [
-                "نبضك هادئ ومتزن، لكن جسدك يطلب إبطاءً ذكياً لا توقفاً كاملاً. امنح نفسك راحة عميقة.",
-                "طاقتك مرتفعة وتحتاج توجيهاً في هدف واحد واضح. قلل الضجيج الذهني قبل النوم."
-            ],
-            gold: [
-                "في مسارك فرصة تنتظر إشارة منك، والمبادرة الهادئة أفضل من الانتظار الطويل. خطط بهدوء.",
-                "استقرار قادم يبدأ بترتيب صغير في أوراقك. لا تترك فرصة مؤجلة تفوتك."
-            ],
-            legend: [
-                "في مجلسك يا ضيفنا، تُقرأ الأوراق بهدوء: خريطة أيامك القادمة تحمل تحولاً هيكلياً في مستوى حياتك ومكانتك. ما زرعته بصمت في سنواتك الماضية يخرج الآن إلى العلن، وحافظ على هدوءك حين يلاحظ الآخرون حجم التغيير. قوتك الحقيقية في ضبط إيقاعك الداخلي لا في إثبات نفسك، والمرحلة القادمة تكشف معدنك الأصلي. مفترق طرق مهم يلوح في أفق حياتك، واختيارك القادم يعيد رسم ملامح السنوات المقبلة. ثبّت رؤيتك الكبيرة وتجاهل المشتتات الصغيرة، فالطريق يظهر لمن يسير بثبات."
-            ]
-        };
-        let fallbackCounter = 0;
 
         function renderCards() {
             cardsGrid.innerHTML = CARDS.map(card => `
@@ -604,7 +607,6 @@
                 }
                 return;
             }
-
             item.base_id = item.id || item.base_id || (Date.now() + Math.random());
             revealQueue.push(item);
             updateQueueInfo();
@@ -629,7 +631,6 @@
                 clearInterval(timerInterval);
                 return;
             }
-
             revealActive = true;
             const item = revealQueue.shift();
             currentReveal = item;
@@ -645,6 +646,14 @@
             senderName.textContent = user;
             senderSub.textContent = handle || "ضيف الكشف";
             senderGift.textContent = giftSymbol + (count > 1 ? ` ×${count}` : "");
+
+            if (item.zodiac) {
+                const sym = item.zodiac_symbol || "🔮";
+                senderZodiac.textContent = `${sym} برج ${item.zodiac}`;
+                senderZodiac.style.display = "block";
+            } else {
+                senderZodiac.style.display = "none";
+            }
 
             if (item.avatar) {
                 senderAvatar.src = item.avatar;
@@ -694,26 +703,13 @@
                             tier: tier,
                             category: data.category || TIER_TITLES[tier],
                             fortune: data.fortune,
+                            zodiac: data.zodiac || "",
+                            zodiac_symbol: data.zodiac_symbol || "",
                             style: data.style || "تجربة"
                         });
                     }
                 })
-                .catch(() => {
-                    const arr = FALLBACK_BANK[tier] || FALLBACK_BANK.blue;
-                    const text = arr[fallbackCounter++ % arr.length];
-                    const icon = { blue: "🔮", purple: "🌿", gold: "👑", legend: "🌟" }[tier] || "🎁";
-                    enqueueReveal({
-                        user: "ضيف_اللايف",
-                        handle: "guest",
-                        gift: icon,
-                        gift_icon: icon,
-                        tier: tier,
-                        category: TIER_TITLES[tier] || "الكشف",
-                        fortune: text,
-                        style: "وضع محلي"
-                    });
-                    addHistory("ضيف_اللايف", TIER_TITLES[tier] || "الكشف");
-                });
+                .catch(() => {});
         }
 
         function goClean() {
@@ -728,10 +724,10 @@
             setTimeout(() => quickBar.classList.add("hidden"), 1200);
         }
 
-        function addHistory(user, category) {
+        function addHistory(user, category, zodiac) {
             const item = document.createElement("div");
             item.className = "history-item";
-            item.textContent = `${user} ← ${category}`;
+            item.textContent = `${user}${zodiac ? " · " + zodiac : ""} ← ${category}`;
             historyList.prepend(item);
             while (historyList.children.length > 4) historyList.lastElementChild.remove();
         }
@@ -777,10 +773,9 @@
                 processedIds.add(data.id);
                 if (data.id > lastEventId) lastEventId = data.id;
             }
-
             if (data.type === "gift") {
                 enqueueReveal(data);
-                if (!data.upgrade) addHistory(data.user || "مشاهد", data.category || "الكشف");
+                if (!data.upgrade) addHistory(data.user || "مشاهد", data.category || "الكشف", data.zodiac || "");
             } else if (data.type === "leaderboard") {
                 renderLeaderboard(data.top);
             } else if (data.type === "status") {
@@ -789,6 +784,8 @@
                 if (typeof data.gen_ready === "boolean") genReady = data.gen_ready;
                 if (typeof data.tts_ready === "boolean") ttsReady = data.tts_ready;
                 updateStatusUI();
+            } else if (data.type === "zodiac_set") {
+                showToast(`✅ ${data.user} برجك: ${data.symbol} ${data.zodiac}`, 4000);
             }
         }
 
