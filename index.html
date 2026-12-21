@@ -35,7 +35,6 @@
             -webkit-background-clip: text; background-clip: text; color: transparent;
         }
         .game-sub {
-           <div class="game-sub">اكتب اسمك وتاريخ ميلادك بالتعليق 🌙 ثم ابعت هدية واختر بطاقتك</div>
             font-size: clamp(10px, 1.9vw, 14px); color: #cdb8e8; margin-top: 1px;
             font-weight: 800;
         }
@@ -460,7 +459,7 @@
             return { blue: "🔮", purple: "🌿", gold: "👑", legend: "🌟" }[item?.tier] || "🎁";
         }
 
-        function showToast(text, duration = 6000) {
+        function showToast(text, duration = 4000) {
             const div = document.createElement("div");
             div.className = "toast";
             div.textContent = text;
@@ -559,7 +558,6 @@
         }
 
         const CARDS = [
-           { tier: "blue", label: "بطاقة البرج 🌙", icon: "🌙", price: "1 - 5 💎", hint: "اكتب اسمك وتاريخ ميلادك بالتعليق" },
             { tier: "blue", label: "بطاقة طالع اليوم", icon: "🔮", price: "1 - 5 💎", hint: "🌹 · 🎵 · 🍦" },
             { tier: "purple", label: "بطاقة الطاقة والحضور", icon: "🌿", price: "10 - 15 💎", hint: "🍌 · 🌶️ · 🫶" },
             { tier: "gold", label: "بطاقة النصيب والمسار", icon: "👑", price: "20 - 50 💎", hint: "🍩 · 👑 · 💖" },
