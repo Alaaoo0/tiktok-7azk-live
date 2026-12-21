@@ -22,7 +22,7 @@
                 radial-gradient(circle at 85% 22%, #f5d87a 0, transparent 2px),
                 radial-gradient(circle at 30% 78%, #c89632 0, transparent 2px),
                 radial-gradient(circle at 75% 82%, #f5d87a 0, transparent 2px),
-                radial-gradient(circle at 50% 50%, rgba(200,150,50,.18) 0%, transparent 60%);
+                radial-gradient(circle at 50% 50%, rgba(200,150,50,.18) 0, transparent 60%);
         }
 
         .top-bar {
@@ -383,9 +383,14 @@
         const revealQueue = [];
         let currentReveal = null;
         let revealActive = false;
-        const REVEAL_DURATION = 20000; // 20 ثانية كاملة
+        const REVEAL_DURATION = 20000; // 20 ثانية
         let timerInterval = null;
         let currentRevealStart = 0;
+
+        // ===== طابور القراءة الصوتية الكامل =====
+        const ttsQueue = [];
+        let ttsSpeaking = false;
+        let ttsToken = 0;
 
         const CARDS = [
             { tier: "blue", label: "بطاقة طالع اليوم", icon: "🔮", price: "1 - 5 💎", hint: "وردة / تيك توك / آيس كريم" },
@@ -442,7 +447,9 @@
                     revealFortuneText.textContent = item.fortune;
                     if (item.category) revealTierTitle.textContent = item.category;
                     if (item.style) styleBadge.textContent = `الأسلوب: ${item.style}`;
-                    if (Date.now() - currentRevealStart < 10000) speakArabic(item.fortune);
+                    if (Date.now() - currentRevealStart < 10000) {
+                        speakArabic(`${currentReveal.user}. ${item.fortune}`);
+                    }
                     return;
                 }
                 const queued = revealQueue.find(q => q.base_id === item.base_id);
@@ -575,7 +582,12 @@
             const btn = document.getElementById("ttsBtn");
             btn.classList.toggle("off", !speechEnabled);
             btn.textContent = speechEnabled ? "🗣️ صوت الكشف" : "🔇 الكشف مسكر";
-            if (!speechEnabled && "speechSynthesis" in window) window.speechSynthesis.cancel();
+            if (!speechEnabled && "speechSynthesis" in window) {
+                ttsQueue.length = 0;
+                ttsSpeaking = false;
+                ttsToken++;
+                window.speechSynthesis.cancel();
+            }
         }
 
         function goClean() {
@@ -590,21 +602,86 @@
             setTimeout(() => quickBar.classList.add("hidden"), 1200);
         }
 
+        // تقسيم النص لجمل/مقاطع قصيرة عشان محرك صوت الأندرويد يقرأ كل شي لحد آخر كلمة
+        function splitTextForSpeech(text) {
+            const cleaned = (text || "")
+                .replace(/[\u{1F300}-\u{1FAFF}\u{2600}-\u{27BF}]/gu, " ")
+                .replace(/[🔢🎨⚡💎|]/g, " ")
+                .replace(/[^\u0600-\u06FF\s،.!؟:؛]/g, " ")
+                .replace(/\s+/g, " ")
+                .trim();
+
+            if (!cleaned) return [];
+
+            const rawSentences = cleaned.split(/(?<=[.!؟:])\s+/).map(s => s.trim()).filter(Boolean);
+            const chunks = [];
+            for (const sentence of rawSentences) {
+                if (sentence.length <= 120) {
+                    chunks.push(sentence);
+                } else {
+                    const words = sentence.split(" ");
+                    let current = "";
+                    for (const w of words) {
+                        if ((current + " " + w).trim().length > 110) {
+                            if (current) chunks.push(current.trim());
+                            current = w;
+                        } else {
+                            current = (current + " " + w).trim();
+                        }
+                    }
+                    if (current) chunks.push(current.trim());
+                }
+            }
+            return chunks;
+        }
+
         function speakArabic(text) {
             if (!speechEnabled || !("speechSynthesis" in window)) return;
             try {
+                ttsQueue.length = 0;
+                ttsSpeaking = false;
+                ttsToken++;
                 window.speechSynthesis.cancel();
-                const clean = (text || "").replace(/[^\u0600-\u06FF\s،.!؟]/g, " ").replace(/\s+/g, " ").trim();
-                const shortText = clean.length > 150 ? clean.slice(0, 150) : clean;
-                const u = new SpeechSynthesisUtterance(shortText);
+
+                const chunks = splitTextForSpeech(text);
+                if (chunks.length === 0) return;
+
+                const token = ttsToken;
+                chunks.forEach(chunk => ttsQueue.push({ text: chunk, token }));
+                processTtsQueue();
+            } catch (e) {}
+        }
+
+        function processTtsQueue() {
+            if (ttsSpeaking || ttsQueue.length === 0) return;
+            const item = ttsQueue.shift();
+            if (item.token !== ttsToken) return;
+
+            ttsSpeaking = true;
+            try {
+                const u = new SpeechSynthesisUtterance(item.text);
                 u.lang = "ar-SA";
-                u.rate = 0.95;
-                u.pitch = 1.05;
+                u.rate = 0.96;
+                u.pitch = 1.06;
+                u.volume = 1;
                 const voices = window.speechSynthesis.getVoices() || [];
                 const ar = voices.find(v => v.lang && v.lang.toLowerCase().startsWith("ar"));
                 if (ar) u.voice = ar;
+
+                u.onend = () => {
+                    ttsSpeaking = false;
+                    if (item.token === ttsToken) processTtsQueue();
+                };
+                u.onerror = () => {
+                    ttsSpeaking = false;
+                    if (item.token === ttsToken) processTtsQueue();
+                };
+
                 window.speechSynthesis.speak(u);
-            } catch (e) {}
+            } catch (e) {
+                ttsSpeaking = false;
+                if (item.token === ttsToken) processTtsQueue();
+            }
         }
 
         function addHistory(user, category) {
