@@ -294,7 +294,6 @@ def compose_local_fortune(tier: str, user: str, handle: str, focus: str = ""):
     prev_list = list(user_recent.get(user, []))
     prev_cores = last_core_per_user.get(user)
 
-    # اختيار نمط حكي مختلف عن آخر مرة لنفس المستخدم
     style_options = [s for s in STYLES.keys() if s != last_style_per_user.get(user)]
     style = random.choice(style_options or list(STYLES.keys()))
     last_style_per_user[user] = style
@@ -321,7 +320,6 @@ def compose_local_fortune(tier: str, user: str, handle: str, focus: str = ""):
 
     fortune = clean_fortune(f"{opening} {core} {advice} {extra} {closing}")
 
-    # منع التكرار مع آخر كشوفات نفس المستخدم والعامة
     for _ in range(6):
         if fortune not in prev_list and fortune not in global_recent:
             break
@@ -663,7 +661,7 @@ async def health():
         "status": "ok", "username": ACTIVE_USERNAME or None,
         "state": live_state, "error": last_error,
         "gen_ready": bool(GEN_API_KEY), "clients": len(clients),
-        "version": "v1002",
+        "version": "v1003",
     }
 
 
@@ -672,7 +670,7 @@ async def api_config():
     return {
         "username": ACTIVE_USERNAME or "", "state": live_state,
         "error": last_error, "gen_ready": bool(GEN_API_KEY),
-        "version": "v1002",
+        "version": "v1003",
     }
 
 
@@ -683,7 +681,7 @@ async def api_poll(since: int = 0):
         "events": new_events, "last_id": event_counter,
         "top": get_top_leaderboard(), "username": ACTIVE_USERNAME or "",
         "state": live_state, "error": last_error, "gen_ready": bool(GEN_API_KEY),
-        "version": "v1002",
+        "version": "v1003",
     }
 
 
@@ -753,7 +751,14 @@ async def test_card(tier: str, user: str = "ضيف_اللايف", handle: str = 
                 })
         asyncio.create_task(ai_up())
 
-    return {"tier": tier, "category": category, "fortune": fortune, "style": STYLE_NAMES.get(style, ""), "gen_ready": bool(GEN_API_KEY)}
+    return {
+        "id": base_id,
+        "tier": tier,
+        "category": category,
+        "fortune": fortune,
+        "style": STYLE_NAMES.get(style, ""),
+        "gen_ready": bool(GEN_API_KEY),
+    }
 
 
 @app.get("/test/comment")
