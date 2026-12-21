@@ -991,4 +991,129 @@ async def api_tts(text: str = Query(default=""), voice: str = Query(default="ar-
             return JSONResponse({"ok": False, "error": "no_audio"}, status_code=502)
         return Response(content=bytes(buf), media_type="audio/mpeg", headers={"Cache-Control": "no-store"})
     except Exception as e:
-        print(f"[TTS] error: {e}", flush=True
+        print(f"[TTS] error: {e}", flush=True)
+        return JSONResponse({"ok": False, "error": str(e)[:140]}, status_code=503)
+
+
+@app.get("/api/poll")
+async def api_poll(since: int = 0):
+    new_events = [e for e in events_log if e["id"] > since]
+    return {
+        "events": new_events, "last_id": event_counter,
+        "top": get_top_leaderboard(), "username": ACTIVE_USERNAME or "",
+        "state": live_state, "error": last_error, "gen_ready": bool(GEN_API_KEY),
+        "tts_ready": bool(edge_tts), "version": "v1010",
+    }
+
+
+@app.post("/api/set-user")
+async def api_set_user(username: str = Query(default="")):
+    return await switch_username(username)
+
+
+@app.get("/api/set-user/{username}")
+async def api_set_user_get(username: str):
+    return await switch_username(username)
+
+
+@app.get("/leaderboard")
+async def get_leaderboard():
+    return {"top": get_top_leaderboard()}
+
+
+@app.websocket("/ws")
+async def websocket_endpoint(ws: WebSocket):
+    await ws.accept()
+    clients.add(ws)
+    try:
+        await ws.send_text(json.dumps({"type": "leaderboard", "top": get_top_leaderboard()}, ensure_ascii=False))
+        await ws.send_text(json.dumps({
+            "type": "status", "username": ACTIVE_USERNAME, "state": live_state,
+            "connected": live_state == "connected", "error": last_error,
+            "gen_ready": bool(GEN_API_KEY), "tts_ready": bool(edge_tts),
+        }, ensure_ascii=False))
+        while True:
+            await ws.receive_text()
+    except WebSocketDisconnect:
+        clients.discard(ws)
+    except Exception:
+        clients.discard(ws)
+
+
+@app.get("/test/card/{tier}")
+async def test_card(tier: str, user: str = "ضيف_اللايف", handle: str = "guest",
+                    focus: str = "", zodiac: str = ""):
+    tier = tier if tier in FORTUNE_BANK else "blue"
+    diamonds = {"blue": 1, "purple": 10, "gold": 30, "legend": 500}.get(tier, 1)
+    icon = {"blue": "🔮", "purple": "🌿", "gold": "👑", "legend": "🌟"}.get(tier, "🎁")
+    entry = update_leaderboard(user, "", diamonds, 1)
+    rank = get_user_rank(user)
+    if focus:
+        user_focus[user] = focus
+    if zodiac and zodiac in ZODIAC_SYMBOLS:
+        user_zodiac[user] = zodiac
+
+    prev_list = list(user_recent.get(user, []))
+    current_zodiac = user_zodiac.get(user, "")
+    category, fortune, style, used_zodiac = compose_local_fortune(
+        tier, user, handle, focus or user_focus.get(user, ""), current_zodiac
+    )
+
+    ev = await push_event({
+        "type": "gift", "user": user, "handle": handle,
+        "gift": icon, "gift_icon": icon, "count": 1, "diamonds": diamonds,
+        "tier": tier, "category": category, "fortune": fortune,
+        "style": STYLE_NAMES.get(style, "") if style else "",
+        "zodiac": used_zodiac,
+        "zodiac_symbol": ZODIAC_SYMBOLS.get(used_zodiac, ""),
+    })
+    base_id = ev["id"]
+    await push_event({"type": "leaderboard", "top": get_top_leaderboard()})
+
+    return {
+        "id": base_id,
+        "tier": tier,
+        "category": category,
+        "fortune": fortune,
+        "zodiac": used_zodiac,
+        "zodiac_symbol": ZODIAC_SYMBOLS.get(used_zodiac, ""),
+        "gift_icon": icon,
+        "gen_ready": bool(GEN_API_KEY),
+        "tts_ready": bool(edge_tts),
+    }
+
+
+@app.get("/test/comment")
+async def test_comment(text: str = "صحتي تعبانة شوي", user: str = "ضيف_اللايف"):
+    z = record_comment(user, text)
+    await push_event({"type": "comment", "user": user, "text": text})
+    if z:
+        await push_event({
+            "type": "zodiac_set",
+            "user": user,
+            "zodiac": z,
+            "symbol": ZODIAC_SYMBOLS.get(z, "🔮"),
+        })
+    return {"sent": text, "focus": user_focus.get(user, ""), "zodiac": user_zodiac.get(user, "")}
+
+
+@app.get("/test/reset")
+async def test_reset():
+    leaderboard.clear()
+    core_pools.update({t: [] for t in FORTUNE_BANK})
+    detail_pools.update({t: [] for t in FORTUNE_BANK})
+    advice_pools.update({t: [] for t in FORTUNE_BANK})
+    user_recent.clear()
+    global_recent.clear()
+    last_style_per_user.clear()
+    last_core_per_user.clear()
+    user_comments.clear()
+    user_focus.clear()
+    user_zodiac.clear()
+    await push_event({"type": "leaderboard", "top": []})
+    return {"reset": True}
+
+
+if __name__ == "__main__":
+    import uvicorn
+    uvicorn.run(app, host="0.0.0.0", port=int(os.getenv("PORT", "8000")))
