@@ -29,7 +29,7 @@ if os.path.isfile("tiktok_username.txt"):
 GEN_API_KEY = os.getenv("GEN_API_KEY", "").strip()
 GEN_URL = os.getenv("GEN_URL", "https://api.groq.com/openai/v1/chat/completions").strip()
 GEN_ENGINE = os.getenv("GEN_ENGINE", "llama-3.1-8b-instant").strip()
-GEN_TIMEOUT = 3.0
+GEN_TIMEOUT = 3.2
 
 GIFT_TIERS = {
     "rose": "blue", "tiktok": "blue", "finger heart": "blue", "ice cream": "blue",
@@ -48,53 +48,53 @@ GIFT_DIAMONDS = {
     "lion": 500, "sports car": 700,
 }
 
-# ===== نصوص فخمة/ناضجة/غامضة تليق بالهدايا =====
+# نصوص فخمة بالعربية الفصحى — بدون أرقام حظ ولا ألوان ولا نسب
 FORTUNE_BANK = {
     "blue": {
         "category": "طالع اليوم",
         "cores": [
-            "طاقة اليوم تحمل انفراجة صامتة في مسارك؛ تواصل مؤجل أو خبر ينتظر التوقيت المناسب.",
-            "إشارات اليوم تدل على تحوّل خفيف في المزاج العام لصالحك؛ امنح حدسك مساحة أوسع من المعتاد.",
-            "باب صغير ينفتح قريباً من جهة لم تكن تحسب حسابها؛ التفاصيل البسيطة ستقودك للاتجاه الصحيح.",
-            "تنفّس اليوم بهدوء؛ ما كان يشغلك أمس يبدأ بفقدان ثقله تدريجياً مع أول خطوة واضحة.",
-            "نبض اليوم يشير إلى لقاء أو رسالة تعيد ترتيب أوراقك الداخلية نحو الأفضل.",
-            "حضورك الهادئ اليوم هو أقوى ورقة بيدك؛ لا تستعجل النتائج قبل اكتمال الصورة.",
+            "طاقة اليوم تحمل انفراجة هادئة في مسارك، وتواصل مؤجل ينتظر التوقيت المناسب.",
+            "إشارات اليوم تشير إلى تحوّل خفيف في المزاج العام لصالحك، فامنح حدسك مساحة أوسع.",
+            "باب صغير ينفتح من جهة لم تكن تحسب لها حساباً، والتفاصيل البسيطة ستقودك للاتجاه الصحيح.",
+            "ما كان يشغلك بالأمس يبدأ بفقدان ثقله تدريجياً مع أول خطوة واضحة تخطوها اليوم.",
+            "نبض اليوم يشير إلى رسالة أو لقاء يعيد ترتيب أوراقك الداخلية نحو الأفضل.",
+            "حضورك الهادئ هو أقوى ما تملك اليوم، فلا تستعجل النتائج قبل اكتمال الصورة.",
         ],
         "advices": [
-            "ثبّت قراراً واحداً مؤجلاً اليوم.",
+            "ثبّت قراراً واحداً مؤجلاً دون تردد.",
             "تعامل مع التفاصيل بهدوء ولا تلتفت للضجيج.",
             "امنح نفسك مساحة صافية بعيداً عن الاستعجال.",
-            "استمع أكثر مما تتحدث؛ الجواب قادم قريباً.",
-            "أنجز المهمة الأهم أولاً.",
+            "استمع أكثر مما تتحدث، فالجواب قادم قريباً.",
+            "أنجز المهمة الأهم أولاً قبل البقية.",
         ],
     },
     "purple": {
         "category": "الطاقة والحضور",
         "cores": [
             "حضورك أقوى من أيام مضت، لكن جسدك يطلب إبطاءً ذكياً لا توقفاً كاملاً.",
-            "هناك فرق بين الانشغال بالتفاصيل وبين إدارة الأهم؛ توازنك الداخلي هو رأس مالك اليوم.",
-            "صفاء ذهنك الليلة يساوي مكسب أسبوع؛ اسمح لنفسك براحة عميقة واستعيد إيقاعك.",
-            "طاقتك مرتفعة لكن تحتاج توجيهاً؛ جسّد انتباهك في هدف واحد واضح.",
-            "نبضك هادئ ومتزن؛ حافظ على هذه المساحة الصافية لأنها تجلب قرارات أدق.",
-            "رسالة من جسدك: ماء أكثر، نوم أهدأ، وضغط نفس أقل على التفاصيل.",
+            "هناك فرق بين الانشغال بالتفاصيل وإدارة الأهم، وتوازنك الداخلي هو رأس مالك اليوم.",
+            "صفاء ذهنك الليلة يساوي مكسب أسبوع كامل، فاسمح لنفسك براحة عميقة.",
+            "طاقتك مرتفعة لكنها تحتاج توجيهاً، فاجمع انتباهك في هدف واحد واضح.",
+            "نبضك هادئ ومتزن، وحافظ على هذه المساحة الصافية لأنها تجلب قرارات أدق.",
+            "رسالة من جسدك: ماء أكثر، نوم أهدأ، وضغط أقل على التفاصيل.",
         ],
         "advices": [
             "ارفع وتيرة العناية بنفسك اليوم.",
             "اهدئ من إيقاع السهر وخذ قسطاً كافياً.",
             "قلل الضجيج الذهني قبل النوم.",
-            "امشِ قليلاً واترك الهاتف بعيداً قليلاً.",
+            "امشِ قليلاً واترك الهاتف بعيداً لدقائق.",
             "رتّب يومك حسب الأولوية لا حسب الطارئ.",
         ],
     },
     "gold": {
         "category": "النصيب والمسار",
         "cores": [
-            "بوابة قريبة تُفتح لاختيار كنت تتجنبه أو تنتظره منذ زمن؛ وقتك الآن مناسب.",
+            "بوابة قريبة تُفتح لاختيار كنت تتجنبه أو تنتظره منذ زمن، ووقتك الآن مناسب.",
             "في العاطفة أو العمل، الظهور بصدق واضح أفضل من محاولات إرضاء متعبة.",
-            "نصيبك يميل لمن يشبه طموحك وهدوءك معاً؛ لا تستعجل، فالوقت يعمل لصالحك.",
-            "خطوة مهنية أو مالية تأخذ وضعها الصحيح قريباً؛ راجع أوراقك وجهّز نفسك.",
+            "نصيبك يميل لمن يشبه طموحك وهدوءك معاً، فلا تستعجل فالوقت يعمل لصالحك.",
+            "خطوة مهنية أو مالية تأخذ وضعها الصحيح قريباً، فراجع أوراقك وجهّز نفسك.",
             "تغيير مكان أو مسار جديد يحمل لك حظاً أنقى مما كنت تتوقع.",
-            "حديث صادق يفتح باباً مغلقاً منذ مدة؛ لا تخف من قول ما تشعر به بوضوح راقٍ.",
+            "حديث صادق يفتح باباً مغلقاً منذ مدة، فلا تخف من قول ما تشعر به بوضوح راقٍ.",
         ],
         "advices": [
             "خطط بهدوء ولا تستعجل الحصاد.",
@@ -107,12 +107,12 @@ FORTUNE_BANK = {
     "legend": {
         "category": "الكشف الملكي الشامل",
         "cores": [
-            "خريطة أيامك القادمة تحمل تحولاً هيكلياً: تغيير في مستوى، مكانة، أو دائرة محيطة.",
-            "ما زرعته بصمت في الفترة الأخيرة يبدأ بإعطاء ثماره علناً؛ حافظ على هدوءك حين يلاحظك الآخرون.",
-            "قوتك الحقيقية في ضبط إيقاعك لا في إثبات نفسك؛ الفترة القادمة تكشف معدنك.",
-            "مفترق طرق مهم يلوح بالأفق؛ اختيارك القادم يعيد رسم كثير من ملامح السنوات المقبلة.",
-            "طالعك اليوم من أقوى ما يمر عليك؛ الفرص تنجذب لهيبتك الهادئة ووضوح نيتك.",
-            "مرحلة جديدة تبدأ من حيث ظننت أن الأمور توقفت؛ للأفضل وبشكل ثابت.",
+            "خريطة أيامك القادمة تحمل تحولاً هيكلياً: تغيير في مستوى أو مكانة أو دائرة محيطة.",
+            "ما زرعته بصمت في الفترة الأخيرة يبدأ بإعطاء ثماره علناً، فحافظ على هدوءك حين يلاحظك الآخرون.",
+            "قوتك الحقيقية في ضبط إيقاعك لا في إثبات نفسك، والفترة القادمة تكشف معدنك.",
+            "مفترق طرق مهم يلوح بالأفق، واختيارك القادم يعيد رسم ملامح السنوات المقبلة.",
+            "طالعك اليوم من أقوى ما يمر عليك، والفرص تنجذب لهيبتك الهادئة ووضوح نيتك.",
+            "مرحلة جديدة تبدأ من حيث ظننت أن الأمور توقفت، للأفضل وبشكل ثابت.",
         ],
         "advices": [
             "حافظ على اتزانك ولا تستعجل إعلان خطواتك.",
@@ -124,8 +124,6 @@ FORTUNE_BANK = {
     },
 }
 
-LUCKY_COLORS = ["الذهبي", "العنابي", "الأزرق الملكي", "البنفسجي", "الأخضر الزمردي", "العاجي", "الفيروزي"]
-ELEMENTS = ["النار", "الماء", "الهواء", "التراب"]
 FOCUS_MAP = {
     "صحة": "الصحة والطاقة", "صحتي": "الصحة والطاقة",
     "تعب": "الراحة والطاقة", "نوم": "الراحة والطاقة",
@@ -183,17 +181,6 @@ def draw_unique(tier: str, key: str):
     return random.choice(bank)
 
 
-def profile_traits(handle: str, nickname: str) -> dict:
-    seed = f"{handle or ''}|{nickname or ''}".encode("utf-8", "ignore")
-    h = hashlib.sha256(seed).hexdigest()
-    return {
-        "lucky_num": int(h[:4], 16) % 99 + 1,
-        "lucky_color": LUCKY_COLORS[int(h[4:6], 16) % len(LUCKY_COLORS)],
-        "element": ELEMENTS[int(h[6:8], 16) % len(ELEMENTS)],
-        "code": h[:6].upper(),
-    }
-
-
 def detect_focus(text: str) -> str:
     t = (text or "").lower()
     for k, v in FOCUS_MAP.items():
@@ -202,16 +189,23 @@ def detect_focus(text: str) -> str:
     return ""
 
 
+def strip_emojis(text: str) -> str:
+    return re.sub(r"[\U0001F300-\U0001FAFF\u2600-\u27BF]", "", text or "")
+
+
 def clean_fortune(text: str) -> str:
-    t = re.sub(r"\s+", " ", (text or "").strip()).strip('"\'«»“”`')
-    if len(t) > 240:
-        t = t[:240].rsplit(" ", 1)[0]
+    t = strip_emojis(text or "")
+    t = re.sub(r"\s+", " ", t).strip().strip('"\'«»“”`')
+    # شيل أي بقايا أرقام أو نسب أو رموز دخيلة
+    t = re.sub(r"(🔢|🎨|⚡|💎|\b\d+%\b)", "", t)
+    t = re.sub(r"\s+", " ", t).strip()
+    if len(t) > 260:
+        t = t[:260].rsplit(" ", 1)[0]
     return t
 
 
 def local_fortune(tier: str, user: str, handle: str, focus: str = ""):
     bank = FORTUNE_BANK.get(tier) or FORTUNE_BANK["blue"]
-    traits = profile_traits(handle or user, user or "")
     prev = list(last_fortunes.get(user, []))
 
     core = draw_unique(tier, "core")
@@ -223,14 +217,12 @@ def local_fortune(tier: str, user: str, handle: str, focus: str = ""):
     advice = draw_unique(tier, "advice")
     extra = ""
     if focus:
-        extra = f" تركيزك اليوم على {focus} يستحق نظرة أعمق."
+        extra = f" وما يشغلك بخصوص {focus} يستحق نظرة أعمق وثقة أكبر."
     elif user_comments.get(user):
-        last_c = user_comments[user][-1][:24]
-        extra = f" كلامك «{last_c}» يحمل إشارة واضحة."
+        last_c = user_comments[user][-1][:26]
+        extra = f" وكلامك «{last_c}» يحمل إشارة واضحة."
 
-    percent = random.randint(74, 98)
-    fortune = f"{core} {advice}{extra} 🔢 {traits['lucky_num']} | 🎨 {traits['lucky_color']} | ⚡ {percent}%"
-    fortune = clean_fortune(fortune)
+    fortune = clean_fortune(f"{core} {advice}{extra}")
     last_fortunes.setdefault(user, deque(maxlen=3)).append(fortune)
     return bank["category"], fortune
 
@@ -240,7 +232,7 @@ def call_gen_service(messages):
         "model": GEN_ENGINE,
         "messages": messages,
         "temperature": 0.85,
-        "max_tokens": 160,
+        "max_tokens": 180,
     }, ensure_ascii=False).encode("utf-8")
 
     req = urllib.request.Request(
@@ -268,7 +260,6 @@ async def generate_fortune(tier: str, user: str, handle: str, gift_name: str, co
     category, fortune = local_fortune(tier, user, handle, focus)
 
     if GEN_API_KEY:
-        traits = profile_traits(handle or user, user or "")
         context = {
             "اسم_المشاهد": user,
             "اليوزر": handle or user,
@@ -282,15 +273,14 @@ async def generate_fortune(tier: str, user: str, handle: str, gift_name: str, co
             "آخر_تعليقاته": list(user_comments.get(user, []))[-3:],
             "تركيز_مطلوب": focus or "",
             "نوع_البطاقة": category,
-            "رقم_الحظ": traits["lucky_num"],
-            "لون_الحظ": traits["lucky_color"],
-            "العنصر": traits["element"],
         }
         guide = (
-            "أنت كاتب نصوص كشف طالع/تاروت راقٍ وفخم لبث تيك توك. "
-            "اكتب جملتين أو ثلاث بالعربية الفصحى الراقية الغامضة (بحد أقصى 210 حرف) خالية تماماً من الكلام الطفولي أو العامي السوقي. "
-            "الأسلوب: هادئ، ملكي، عميق، يخص صاحب الهدية بناءً على بياناته (اسمه، يوزره، هديته، ترتيبه، تعليقاته). "
-            "لا تشخيص طبي، لا وعود مالية مؤكدة، لا ذِكر لأي أداة أو ذكاء اصطناعي. اكتب النص فقط بدون عناوين."
+            "أنت كاتب نصوص كشف طالع راقٍ وفخم لبث تيك توك. "
+            "اكتب جملتين أو ثلاث بالعربية الفصحى الراقية الهادئة (بحد أقصى 220 حرف) "
+            "خالية تماماً من العامية السوقية والكلام الطفولي. "
+            "ممنوع منعاً باتاً ذكر أرقام حظ أو ألوان حظ أو نسب مئوية أو إيموجي. "
+            "اجعل النص مخصصاً لصاحب الهدية بناءً على اسمه وهديته وترتيبه وتعليقاته. "
+            "لا تشخيص طبي، ولا وعود مالية مؤكدة. اكتب النص فقط بدون عناوين."
         )
         try:
             async with GEN_SEM:
@@ -302,10 +292,8 @@ async def generate_fortune(tier: str, user: str, handle: str, gift_name: str, co
                     timeout=GEN_TIMEOUT + 0.8,
                 )
             candidate = clean_fortune(raw)
-            if candidate and len(candidate) >= 25 and "ذكاء" not in candidate:
-                if "🔢" not in candidate and len(candidate) < 190:
-                    candidate = f"{candidate} 🔢 {traits['lucky_num']} | 🎨 {traits['lucky_color']}"
-                fortune = clean_fortune(candidate)
+            if candidate and len(candidate) >= 30:
+                fortune = candidate
                 last_fortunes.setdefault(user, deque(maxlen=3)).append(fortune)
         except Exception as e:
             print(f"[GEN] fallback fast: {e}", flush=True)
@@ -544,7 +532,7 @@ app = FastAPI(lifespan=lifespan)
 @app.get("/")
 async def index():
     if os.path.isfile("index.html"):
-        return FileResponse("index.html", media_type="text/html")
+        return FileResponse("index.html", media_type="text/html", headers={"Cache-Control": "no-store"})
     return HTMLResponse("<h1>index.html not found</h1>", status_code=404)
 
 
@@ -554,6 +542,7 @@ async def health():
         "status": "ok", "username": ACTIVE_USERNAME or None,
         "state": live_state, "error": last_error,
         "gen_ready": bool(GEN_API_KEY), "clients": len(clients),
+        "version": "v1001",
     }
 
 
@@ -562,6 +551,7 @@ async def api_config():
     return {
         "username": ACTIVE_USERNAME or "", "state": live_state,
         "error": last_error, "gen_ready": bool(GEN_API_KEY),
+        "version": "v1001",
     }
 
 
@@ -572,6 +562,7 @@ async def api_poll(since: int = 0):
         "events": new_events, "last_id": event_counter,
         "top": get_top_leaderboard(), "username": ACTIVE_USERNAME or "",
         "state": live_state, "error": last_error, "gen_ready": bool(GEN_API_KEY),
+        "version": "v1001",
     }
 
 
