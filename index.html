@@ -26,7 +26,6 @@
             font-size: clamp(10px, 2vw, 14px); color: #e5d4ff; margin-top: 1px;
         }
 
-        /* شبكة البطاقات */
         .cards-grid {
             position: absolute; top: 12%; left: 50%; transform: translateX(-50%);
             width: 96vw; max-width: 1050px;
@@ -79,7 +78,6 @@
             border: 1px solid rgba(255,215,107,.5);
         }
 
-        /* الوجه الأمامي للكشف (يظهر بعد الضغط) */
         .card-front {
             position: absolute; inset: 0; border-radius: 16px; padding: 9px 8px;
             background: #fdf6e3; color: #24120c;
@@ -109,7 +107,6 @@
             color: #fff; text-shadow: 0 2px 5px #000; text-align: center;
         }
 
-        /* أقوى الكشافين - مكان مخصص ما يغطي العنوان */
         .leaderboard-box {
             position: absolute; bottom: 11%; right: 8px; z-index: 24; width: 34%; max-width: 220px;
             background: #1a0d29; border-radius: 14px; padding: 6px 9px;
@@ -131,7 +128,6 @@
         .lb-diamonds { color: #7df9ff; font-weight: 900; }
         .gg-empty { font-size: 10px; opacity: .65; text-align: center; padding: 3px 0; }
 
-        /* شريط الحالة */
         .status-pill {
             position: absolute; top: 8px; left: 8px; z-index: 27;
             padding: 4px 9px; border-radius: 14px;
@@ -140,7 +136,6 @@
             max-width: 34%; white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
         }
 
-        /* آخر الكشوفات */
         .history-box {
             position: absolute; bottom: 10%; left: 8px; z-index: 24;
             width: 45%; max-width: 320px;
@@ -297,7 +292,6 @@
             }, duration);
         }
 
-        // الضغط على البطاقة يفتحها فوراً بمحتوى محلي (حتى لو النت بطيء) ثم يتحدث من السيرفر
         function previewTier(tier) {
             unlockAudio();
             const sample = LOCAL_SAMPLE[tier] || LOCAL_SAMPLE.blue;
