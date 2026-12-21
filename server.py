@@ -387,15 +387,7 @@ async def broadcast_status():
 
 
 def make_client(username):
-    kwargs = {"unique_id": username}
-    sign_key = os.getenv("SIGN_API_KEY", "").strip()
-    if sign_key:
-        try:
-            kwargs["sign_api_key"] = sign_key
-        except Exception:
-            pass
-
-    c = TikTokLiveClient(**kwargs)
+    c = TikTokLiveClient(unique_id=username)
 
     @c.on(ConnectEvent)
     async def on_connect(event: ConnectEvent):
@@ -426,7 +418,6 @@ def make_client(username):
 
         print(f"[GIFT] {event.user.nickname} -> {name} x{count} => {tier}", flush=True)
 
-        # نجهز الكشف المحلي فوراً ونبعته فوراً بدون انتظار
         entry = update_leaderboard(event.user.nickname, avatar, diamonds, count)
         rank = get_user_rank(event.user.nickname)
         focus = user_focus.get(event.user.nickname, "")
@@ -446,7 +437,6 @@ def make_client(username):
         })
         await push_event({"type": "leaderboard", "top": get_top_leaderboard()})
 
-        # تحسين بالخلفية إذا AI شغال
         async def ai_upgrade():
             if not GEN_API_KEY:
                 return
@@ -639,7 +629,6 @@ async def test_card(tier: str, user: str = "ضيف_اللايف", handle: str = 
     })
     await push_event({"type": "leaderboard", "top": get_top_leaderboard()})
 
-    # تحسين AI اختياري بالخلفية
     if GEN_API_KEY:
         async def ai_up():
             nc, nf = await generate_fortune(tier, user, handle, f"بطاقة {tier}", 1, diamonds, entry or {}, rank, "", focus)
